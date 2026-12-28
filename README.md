@@ -113,9 +113,15 @@ When a pattern gets a video in `data.json`, `likes.py` tells the wishers (it loo
 
 After setting either key: `docker compose up -d`.
 
-## Practised, not filmed yet
+## Our own lists
 
-On our own devices (admin password) the generator has **Practised, save for later** under a drawn pattern, for a pattern we threw but still have to film. The list is on the generator page and as shortcuts above the siteswap field on the Add page. A pattern leaves the list by itself once it is in Done, or with ×. Stored in `data/saved.db` (`/api/saved`).
+On our own devices (admin password) **Save this pattern** is under a drawn pattern in the generator and in the pop-up on All patterns. A pattern can be on more than one list:
+
+- **Practised**: we threw it but still have to film it. Also on the generator page, and as shortcuts above the siteswap field on the Add page. A pattern leaves this list by itself once it is in Done, and a pattern in Done cannot be put on it.
+- **Workshop**: to use in a workshop.
+- **Throw again**: fun to throw another time.
+
+All three are on `/requests/` (Requests & lists), between the requests and *Most wished*; × takes a pattern off a list. Stored in `data/saved.db` (`/api/saved`). A new list goes in `SAVED_LISTS` in `likes.py` and `LISTS` in `site/shared.js`.
 
 ## How it works page (the rules)
 

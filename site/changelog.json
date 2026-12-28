@@ -1,5 +1,13 @@
 [
   {
+    "version": "3.7.0",
+    "date": "2026-12-28",
+    "changes": [
+      "Generator and All patterns: when logged in, a pattern can be saved on three lists: Practised, Workshop and Throw again (on All patterns also the patterns we have thrown)",
+      "Requests is now Requests & lists, with our saved patterns between the requests and the most wished ones"
+    ]
+  },
+  {
     "version": "3.6.2",
     "date": "2026-11-14",
     "changes": [

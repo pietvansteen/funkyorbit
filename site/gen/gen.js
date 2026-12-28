@@ -108,29 +108,13 @@
     return `<div class="pick-actions"><a class="pick-add" href="/add/?ss=${encodeURIComponent(ss)}">Passed it → Add</a>${FO.saved.button(p.key)}</div>`;
   }
 
-  // ---------- Practised, not filmed yet: the list itself is FO.saved ----------
+  // ---------- Practised, not filmed yet: one of our lists (FO.saved); the others are on Requests & lists ----------
   function renderSaved() {
-    const box = $("#saved");
-    if (!box) return;
-    const keys = FO.saved.keys();
-    box.hidden = !keys.length;
-    $("#saved-list").innerHTML = keys.map((key) => {
-      const item = PATTERNS.find((x) => x.key === key) || {};
-      const ss = item.ss || item.alt || `${item.a} ${item.b}`;
-      return `<li><button type="button" class="saved-open" data-open-saved="${esc(key)}" aria-label="${esc(ss)}: show details">${FO.patternHtml(key, "sm", key)}</button>
-        <a href="/add/?ss=${encodeURIComponent(ss)}">Add →</a><button type="button" class="saved-x" data-unsave="${esc(key)}" aria-label="Remove ${esc(ss)} from the list">×</button></li>`;
-    }).join("");
+    const html = FO.saved.listHtml("practised");
+    $("#saved").hidden = !html;
+    $("#saved-list").innerHTML = html;
   }
-  async function loadSaved() {
-    if (!(await FO.saved.load())) return;
-    renderSaved();
-    if (current) show(current);
-  }
-  function toggleSaved(key, on) {
-    FO.saved.set(key, on);
-    renderSaved();
-    if (current) show(current);
-  }
+  document.addEventListener("fo:saved", renderSaved);
 
   // Tap one digit open: the other digits of this pattern stay grey until you tap them too.
   // "Hide colours" stays on, so the next pattern starts grey again.
@@ -209,12 +193,6 @@
     const digit = ev.target.closest("[data-digit]");
     if (digit) { reveal(+digit.dataset.digit); return; }
     if (ev.target.closest("#reveal-diff")) { diffRevealed = true; show(current); return; }
-    const save = ev.target.closest("[data-save]");
-    if (save) { toggleSaved(save.dataset.save, save.getAttribute("aria-pressed") !== "true"); return; }
-    const unsave = ev.target.closest("[data-unsave]");
-    if (unsave) { toggleSaved(unsave.dataset.unsave, false); return; }
-    const openSaved = ev.target.closest("[data-open-saved]");
-    if (openSaved) { FO.openPattern(openSaved.dataset.openSaved); return; }
     if (ev.target.closest("#stars-reset")) { opts.lo = 0.5; opts.hi = 5; changed(); }
   });
   document.addEventListener("keydown", (ev) => {
@@ -242,8 +220,7 @@
     let data;
     try {
       data = await (await fetch("/data.json", { cache: "no-cache" })).json();
-      FO.initPopup(data); // for the pop-up of a saved pattern, and the stories
-      loadSaved();
+      FO.initPopup(data, { saveable: true }); // for the pop-up of a saved pattern, the lists and the stories
     } catch (e) {
       $("#pick").innerHTML = `<p class="empty">The pattern list could not be loaded. Open this page once with internet, after that it also works offline.</p>`;
       return;

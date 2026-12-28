@@ -54,11 +54,12 @@ Wish Tricks (#61): visitors wish for a pattern without a video, and hear from us
   A wish needs a name; the names of open wishes are public ("names" in /api/wishes/counts).
   An optional "remark" (300 characters) is only for us: it is only in the admin list.
 
-Practised, not filmed yet (admin only, the Generator and the Add page; stored in SAVED_DB):
+Our own lists of patterns (admin only; stored in SAVED_DB). A pattern can be on more than one:
+"practised" (not filmed yet), "workshop" (to use in a workshop) and "again" (fun to throw again).
 
-  GET    /api/saved                 {"saved": [{"key", "at"}, ...]}, without the patterns that are in Done by now
-  POST   /api/saved                 body {"key"}
-  DELETE /api/saved                 body {"key"}
+  GET    /api/saved                 {"saved": [{"key", "list", "at"}, ...]}, newest first; "practised" without the patterns that are in Done by now
+  POST   /api/saved                 body {"key", "list"} ("practised" when there is no list)
+  DELETE /api/saved                 body {"key", "list"}
 
 A thread looks every minute for open wishes whose pattern now has a video in data.json, also right after a restart.
 
@@ -91,6 +92,7 @@ REQUESTS_DB = os.environ.get("REQUESTS_DB", "/data/requests.db")
 SWIPES_DB = os.environ.get("SWIPES_DB", "/data/swipes.db")
 WISHES_DB = os.environ.get("WISHES_DB", "/data/wishes.db")
 SAVED_DB = os.environ.get("SAVED_DB", "/data/saved.db")
+SAVED_LISTS = ("practised", "workshop", "again")  # the same as LISTS in site/shared.js
 ADMIN_TOKEN = os.environ.get("ADMIN_TOKEN", "")
 VAPID_PRIVATE_KEY = os.environ.get("VAPID_PRIVATE_KEY", "")  # tools/make_vapid.py; without it no push
 RESEND_API_KEY = os.environ.get("RESEND_API_KEY", "")  # the mail service (resend.com); without it no email
@@ -206,7 +208,14 @@ def wishes_db():
 
 def saved_db():
     con = sqlite3.connect(SAVED_DB)
-    con.execute("CREATE TABLE IF NOT EXISTS saved (key TEXT PRIMARY KEY, at INTEGER NOT NULL)")
+    tables = {r[0] for r in con.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
+    if "saved_lists" not in tables:
+        with con:
+            con.execute("BEGIN IMMEDIATE")
+            con.execute("CREATE TABLE saved_lists (key TEXT NOT NULL, list TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (key, list))")
+            if "saved" in tables:  # until 3.7.0 there was only the practised list
+                con.execute("INSERT INTO saved_lists SELECT key, 'practised', at FROM saved")
+                con.execute("DROP TABLE saved")
     return con
 
 
@@ -540,24 +549,28 @@ class Handler(BaseHTTPRequestHandler):
                                      "names": r[4] or "", "remarks": remarks.get(r[0], [])} for r in rows]})
 
     def _saved(self, method):
-        """Practised, not filmed yet: a pattern stays on the list until it is in Done."""
+        """Our own lists. Practised is for what we still have to film, so there a pattern goes once it is in Done;
+        on the others it stays until we take it off."""
         if not self._admin():
             return
         if method == "GET":
             done = load_known()["keys"]
             with lock, saved_db() as con:
                 if done:
-                    con.executemany("DELETE FROM saved WHERE key = ?", [(k,) for k in done])
-                rows = con.execute("SELECT key, at FROM saved ORDER BY at DESC").fetchall()
-            return self._send(200, {"saved": [{"key": r[0], "at": r[1]} for r in rows]})
-        key = (self._body(512) or {}).get("key")
+                    con.executemany("DELETE FROM saved_lists WHERE list = 'practised' AND key = ?", [(k,) for k in done])
+                rows = con.execute("SELECT key, list, at FROM saved_lists ORDER BY at DESC").fetchall()
+            return self._send(200, {"saved": [{"key": r[0], "list": r[1], "at": r[2]} for r in rows]})
+        body = self._body(512) or {}
+        key, name = body.get("key"), body.get("list", "practised")
         if not isinstance(key, str) or key not in load_known()["list"]:
             return self._send(400, {"error": "That pattern is not on our list."})
+        if name not in SAVED_LISTS:
+            return self._send(400, {"error": "There is no such list."})
         with lock, saved_db() as con:
             if method == "POST":
-                con.execute("INSERT OR REPLACE INTO saved VALUES (?, ?)", (key, int(time.time())))
+                con.execute("INSERT OR REPLACE INTO saved_lists VALUES (?, ?, ?)", (key, name, int(time.time())))
             else:
-                con.execute("DELETE FROM saved WHERE key = ?", (key,))
+                con.execute("DELETE FROM saved_lists WHERE key = ? AND list = ?", (key, name))
         self._send(200, {"ok": True})
 
     def _visitor(self):

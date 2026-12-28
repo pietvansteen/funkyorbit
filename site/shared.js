@@ -342,7 +342,7 @@
   const POP = { items: new Map(), done: new Map(), firstTry: new Set(), maxScore: 0, list: null, index: 0, autoplay: false };
   const doneRow = (key) => POP.done.get(key);
 
-  // saveable: the pop-up has the "Practised, save for later" button on logged-in devices (All patterns, #69)
+  // saveable: the pop-up has the "Save this pattern" button on logged-in devices (All patterns #69, Generator, Requests & lists)
   function initPopup(data, { saveable = false } = {}) {
     POP.saveable = saveable;
     if (saveable) loadSaved();
@@ -376,9 +376,7 @@
       document.documentElement.classList.remove("pop-open");
     });
     dlg.addEventListener("click", (ev) => {
-      const save = ev.target.closest("[data-save]");
-      if (save) setSaved(save.dataset.save, !SAVED.has(save.dataset.save));
-      else if (ev.target === dlg || ev.target.closest("#modal-close")) closePopup();
+      if (ev.target === dlg || ev.target.closest("#modal-close")) closePopup();
       else if (ev.target.closest("#modal-prev")) stepPopup(-1);
       else if (ev.target.closest("#modal-next")) stepPopup(1);
     });
@@ -501,41 +499,109 @@
       </article>`;
   }
 
-  // ---------- Practised, not filmed yet (logged in): patterns we threw but still have to film, until they are in Done ----------
-  const SAVED = new Set();
-  async function savedApi(method, key) {
+  // ---------- Our own lists (logged in): save a pattern as practised, for a workshop or to throw again ----------
+  // A pattern can be on more than one list. After every change the page gets a "fo:saved" event to draw its lists again.
+  const LISTS = [ // the same ids as SAVED_LISTS in likes.py
+    { id: "practised", name: "Practised", title: "Practised, not filmed yet", hint: "Still has to be filmed; also in the Generator and on the Add page" },
+    { id: "workshop", name: "Workshop", title: "For a workshop", hint: "Good to use in a workshop" },
+    { id: "again", name: "Throw again", title: "Fun to throw again", hint: "One we want to do another time" },
+  ];
+  const SAVED = new Map(LISTS.map((l) => [l.id, new Set()])); // newest first
+  const savedKeys = (list) => [...SAVED.get(list)];
+  async function savedApi(method, body) {
     const r = await fetch("/api/saved", { method, cache: "no-store", headers: { Authorization: `Bearer ${stored("fo_admin")}`, "Content-Type": "application/json" },
-      body: method === "GET" ? undefined : JSON.stringify({ key }) });
+      body: body && JSON.stringify(body) });
     return r.ok ? r.json() : null;
   }
-  function paintSaved() {
+  function savedLabel(key) {
+    const on = LISTS.filter((l) => SAVED.get(l.id).has(key));
+    return !on.length ? "Save this pattern" : on.length === 1 ? `${on[0].name} ✓` : `On ${on.length} lists ✓`;
+  }
+  function savedChanged() {
     document.querySelectorAll("[data-save]").forEach((b) => {
-      const on = SAVED.has(b.dataset.save);
-      b.setAttribute("aria-pressed", String(on));
-      b.textContent = on ? "Saved ✓" : "Practised, save for later";
+      b.textContent = savedLabel(b.dataset.save);
+      b.classList.toggle("on", LISTS.some((l) => SAVED.get(l.id).has(b.dataset.save)));
     });
+    document.dispatchEvent(new Event("fo:saved"));
   }
-  // true once the list is here
   async function loadSaved() {
-    if (!stored("fo_admin")) return false;
+    if (!stored("fo_admin")) return;
     const j = await savedApi("GET").catch(() => null);
-    if (!j) return false;
-    SAVED.clear();
-    j.saved.forEach((x) => SAVED.add(x.key));
-    paintSaved();
-    return true;
+    if (!j) return;
+    SAVED.forEach((keys) => keys.clear());
+    j.saved.forEach((x) => { const keys = SAVED.get(x.list || "practised"); if (keys) keys.add(x.key); });
+    savedChanged();
   }
-  function setSaved(key, on) {
-    on ? SAVED.add(key) : SAVED.delete(key);
-    paintSaved();
-    savedApi(on ? "POST" : "DELETE", key).catch(() => null);
+  // true when it is saved; without an answer from the server the change is undone
+  async function setSaved(key, list, on) {
+    const before = savedKeys(list);
+    const put = (keys) => { SAVED.set(list, new Set(keys)); savedChanged(); };
+    put(on ? [key, ...before.filter((k) => k !== key)] : before.filter((k) => k !== key));
+    const ok = !!(await savedApi(on ? "POST" : "DELETE", { key, list }).catch(() => null));
+    if (!ok) {
+      const now = savedKeys(list).filter((k) => k !== key);
+      put(on ? now : [key, ...now]);
+    }
+    return ok;
   }
-  // nothing for visitors, or for a pattern that is in Done by now
+  // nothing for visitors, or for a pattern that is not on the list of 913
   function saveButton(key) {
-    if (!stored("fo_admin") || POP.done.has(key)) return "";
-    const on = SAVED.has(key);
-    return `<button type="button" class="pick-save" data-save="${esc(key)}" aria-pressed="${on}">${on ? "Saved ✓" : "Practised, save for later"}</button>`;
+    if (!stored("fo_admin") || !POP.items.has(key)) return "";
+    const on = LISTS.some((l) => SAVED.get(l.id).has(key));
+    return `<button type="button" class="pick-save${on ? " on" : ""}" data-save="${esc(key)}" aria-haspopup="dialog">${savedLabel(key)}</button>`;
   }
+  // the rows of one list, for a <ul class="saved-list">; the clicks are handled below
+  function savedListHtml(list) {
+    return savedKeys(list).filter((key) => POP.items.has(key)).map((key) => {
+      const item = POP.items.get(key)[0];
+      const ss = item.ss || item.alt || `${item.a} ${item.b}`; // as the Done tab writes it
+      return `<li><button type="button" class="saved-open" data-open-saved="${esc(key)}" aria-label="${esc(ss)}: show details">${patternHtml(key, "sm", key)}${item.name ? `<small>${esc(item.name)}</small>` : ""}</button>
+        ${POP.done.has(key) ? "" : `<a href="/add/?ss=${encodeURIComponent(ss)}">Add →</a>`}<button type="button" class="saved-x" data-unsave="${esc(key)}" data-list="${list}" aria-label="Remove ${esc(ss)} from this list">×</button></li>`;
+    }).join("");
+  }
+
+  function openSave(key) {
+    let dlg = document.getElementById("save-dialog");
+    if (!dlg) {
+      dlg = document.createElement("dialog");
+      dlg.className = "modal wish-dialog";
+      dlg.id = "save-dialog";
+      dlg.setAttribute("aria-labelledby", "save-title");
+      document.body.appendChild(dlg);
+      dlg.addEventListener("click", (ev) => { if (ev.target === dlg || ev.target.closest("[data-save-close]")) dlg.close(); });
+      dlg.addEventListener("change", async (ev) => {
+        const box = ev.target, msg = dlg.querySelector(".req-msg");
+        msg.hidden = true;
+        box.disabled = true; // one change at a time per list
+        const ok = await setSaved(dlg.dataset.key, box.value, box.checked);
+        box.disabled = false;
+        if (ok) return;
+        box.checked = !box.checked;
+        msg.textContent = "That could not be saved. Please try again in a moment.";
+        msg.hidden = false;
+      });
+    }
+    dlg.dataset.key = key;
+    // practised is for what we still have to film, so not for a pattern that is in Done
+    const lists = LISTS.filter((l) => l.id !== "practised" || !POP.done.has(key));
+    dlg.innerHTML = `<div class="wish-form">
+      <button type="button" class="modal-close" data-save-close aria-label="Close"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
+      <h2 id="save-title">Save this pattern</h2>
+      <div class="wish-pat">${patternHtml(key, "lg", key)}</div>
+      ${lists.map((l) => `<label class="opt check"><input type="checkbox" value="${l.id}"${SAVED.get(l.id).has(key) ? " checked" : ""}><span><span class="opt-name">${l.name}</span><small>${l.hint}</small></span></label>`).join("")}
+      <p class="req-msg" role="status" hidden></p>
+      <button type="button" class="draw" data-save-close>Done</button>
+    </div>`;
+    dlg.showModal();
+  }
+  document.addEventListener("click", (ev) => {
+    const save = ev.target.closest("[data-save]");
+    if (save) { openSave(save.dataset.save); return; }
+    const open = ev.target.closest("[data-open-saved]");
+    if (open) { openPattern(open.dataset.openSaved); return; }
+    const x = ev.target.closest("[data-unsave]");
+    if (x) setSaved(x.dataset.unsave, x.dataset.list, false);
+  });
 
   // ---------- Wish Tricks (#61): wish for a pattern without a video, and hear from us when it is online ----------
   // Own wishes are kept on this device (fo_wishes: [{key, token, at, seen}]); the counts come from the API.
@@ -763,17 +829,17 @@
     if (LOGGED_IN) extra.push({ href: "/catch/", label: "Catch or Drop" });
     const nav = document.querySelector(".nav");
     if (!nav) return;
-    nav.insertAdjacentHTML("beforeend", extra.map((l) => `<a href="${l.href}"${here(l.href)}>${l.label}</a>`).join(""));
+    nav.insertAdjacentHTML("beforeend", extra.map((l) => `<a href="${l.href}"${here(l.href)}>${esc(l.label)}</a>`).join(""));
     const tab = (t) => `<a href="${t.href}"${here(t.href)}>${tabIcon(t.icon)}<span>${t.label}</span></a>`;
     const bar = document.createElement("nav");
     bar.className = "tabbar";
     bar.setAttribute("aria-label", "Pages");
     document.body.appendChild(bar);
     if (!LOGGED_IN) { bar.innerHTML = [...TABS, STORIES_TAB].map(tab).join(""); return; }
-    const more = [STORIES_TAB, ...extra, ...(ADMIN ? [{ href: "/requests/", label: "Requests" }] : [])]; // on wide screens Requests is in the footer
+    const more = [STORIES_TAB, ...extra, ...(ADMIN ? [{ href: "/requests/", label: "Requests & lists" }] : [])]; // on wide screens it is in the footer
     bar.innerHTML = TABS.map(tab).join("") +
       `<button type="button" id="tab-more" aria-expanded="false" aria-controls="more-sheet"${more.some((l) => isHere(l.href)) ? ' class="here"' : ""}>${tabIcon("M5 12h.01M12 12h.01M19 12h.01")}<span>More</span></button>
-      <div class="more-sheet" id="more-sheet" hidden>${more.map((l) => `<a href="${l.href}"${here(l.href)}>${l.label}</a>`).join("")}</div>`;
+      <div class="more-sheet" id="more-sheet" hidden>${more.map((l) => `<a href="${l.href}"${here(l.href)}>${esc(l.label)}</a>`).join("")}</div>`;
     const btn = bar.querySelector("#tab-more"), sheet = bar.querySelector("#more-sheet");
     const show = (on) => { sheet.hidden = !on; btn.setAttribute("aria-expanded", String(on)); };
     btn.addEventListener("click", () => show(sheet.hidden));
@@ -788,7 +854,7 @@
     // Not logged in: the way in, also in the installed app, which has no address bar
     if (links && !LOGGED_IN && !location.pathname.startsWith("/login")) links.insertAdjacentHTML("beforeend", ` · <a href="/login/">Log in</a>`);
     if (!token || !links || location.pathname.startsWith("/requests")) return;
-    links.insertAdjacentHTML("beforeend", ` · <a href="/requests/">Requests</a>`);
+    links.insertAdjacentHTML("beforeend", ` · <a href="/requests/">Requests &amp; lists</a>`);
     const link = links.lastElementChild;
     fetch("/api/requests/count", { headers: { Authorization: `Bearer ${token}` }, cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
@@ -814,7 +880,7 @@
   const videoIcon = (p) => (p.youtubeId ? ICON_VIDEO : ICON_SOON);
 
   window.FO = { esc, fmt, CLUB, siteswap, syncPattern, cyclicIncludes, clubsOf, dragonsOf, throwsOf, localSiteswap, matchesLocal, localTag, updated, stars, difficulty, startHtml, day, ago, when, player, thumb, likes, initPopup, openPattern, doneRow, patternHtml, familiesOf, isKnown, setStories, nameLinks, storySlug, clubIcon, videoIcon, track, trackSearch,
-    saved: { keys: () => [...SAVED], load: loadSaved, set: setSaved, button: saveButton },
+    saved: { LISTS, keys: savedKeys, button: saveButton, listHtml: savedListHtml },
     notify: { load: loadWishes, push: canPush, email: () => !!WISH.email, homeScreenFirst: () => IOS && !STANDALONE && !!WISH.push && !canPush(), endpoint: pushEndpoint, current: currentPush },
     wishes: { load: loadWishes, button: wishButton, by: wishedBy, list: myWishes, has: hasWish, count: wishCount, order: wishOrder, word: wishWord, remove: removeWish, open: openWish, topHtml: wishTopHtml } };
 })();

@@ -1075,7 +1075,7 @@ body:has(.swipe-page) #modal .start { display: none; }
 .tip-link { display: block; margin-top: 6px; color: var(--orbit); font-weight: 600; }
 .legend a { color: var(--orbit); }
 
-/* ---------- Practised, not filmed yet (Generator and Add page, logged in) ---------- */
+/* ---------- Our own lists (Generator, All patterns, Add page, Requests & lists; logged in) ---------- */
 /* side by side, also on a phone */
 .pick-actions { display: flex; gap: 8px; margin-top: 14px; }
 .pick-actions .pick-add { margin-top: 0; }
@@ -1083,12 +1083,17 @@ body:has(.swipe-page) #modal .start { display: none; }
   .pick-actions > * { flex: 1 1 0; min-width: 0; justify-content: center; text-align: center; padding: 6px 10px; font-size: 14px; line-height: 1.2; }
 }
 .pick-save { display: inline-flex; align-items: center; min-height: 44px; margin: 0; padding: 0 18px; border: 1px solid var(--line); border-radius: 12px; background: none; color: var(--ink); font: 600 15px var(--f-body); cursor: pointer; }
-.pick-save[aria-pressed="true"] { border-color: var(--orbit); color: var(--orbit); }
+.pick-save.on { border-color: var(--orbit); color: var(--orbit); }
 .modal-card .pick-save { justify-self: start; }
 .saved { margin-bottom: 32px; }
 .saved-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
 .saved-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 8px 12px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
 .saved-list .saved-open { all: unset; cursor: pointer; min-width: 0; }
+.saved-list .saved-open:focus-visible { outline: 2px solid var(--club); outline-offset: 3px; }
+.saved-list .saved-open small { display: block; color: var(--muted); font-size: 13px; }
+.saved-list .saved-x { margin-left: auto; }
+.saved-list a + .saved-x { margin-left: 0; }
+.saved-title { margin: 18px 0 8px; font-size: 16px; }
 .saved-list a { margin-left: auto; color: var(--orbit); font-weight: 600; font-size: 14px; }
 .saved-list .saved-x { background: none; border: 0; color: var(--muted); font-size: 20px; line-height: 1; cursor: pointer; padding: 0 2px; }
 .saved-short { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }

@@ -1,8 +1,8 @@
-/* Funky Orbit — read the feature requests (hidden page, needs the admin password). */
+/* Funky Orbit — the feature requests, our own lists of patterns and the most wished ones (hidden page, needs the admin password). */
 (function () {
   "use strict";
 
-  const { esc, day } = window.FO;
+  const { esc, day, saved, initPopup } = window.FO;
   const $ = (sel) => document.querySelector(sel);
   const KEY = "fo_admin";
   const STATUSES = ["new", "planned", "done", "no"];
@@ -56,6 +56,7 @@
     $("#admin").hidden = false;
     render(j.requests, j.new);
     loadWished();
+    loadLists();
   }
 
   // the patterns visitors wish for (Wish Tricks), most wished first
@@ -67,6 +68,26 @@
     $("#wished-list").innerHTML = list.map((w) => `<li><b>${esc(w.title)}</b> <span>${w.count} wish${w.count === 1 ? "" : "es"} · ${w.push} push · ${w.email} email${w.names ? ` · ${esc(w.names)}` : ""}</span>${(w.remarks || []).length
       ? `<ul class="wish-remarks">${w.remarks.map((r) => `<li><b>${esc(r.name || "Someone")}:</b> ${esc(r.remark)}</li>`).join("")}</ul>` : ""}</li>`).join("");
   }
+
+  // our own lists: Practised, Workshop and Throw again (FO.saved in shared.js)
+  let listsReady = false;
+  async function loadLists() {
+    if (listsReady) return; // load() also runs after every change of a request
+    listsReady = true;
+    try {
+      initPopup(await (await fetch("/data.json", { cache: "no-cache" })).json(), { saveable: true }); // also gets the lists
+    } catch (e) { listsReady = false; }
+  }
+  document.addEventListener("fo:saved", () => {
+    const patterns = new Set(saved.LISTS.flatMap((l) => saved.keys(l.id))).size;
+    $("#lists").hidden = false;
+    $("#lists-count").textContent = `${patterns} pattern${patterns === 1 ? "" : "s"}`;
+    $("#lists-body").innerHTML = saved.LISTS.map((l) => {
+      const html = saved.listHtml(l.id);
+      return `<h3 class="saved-title">${esc(l.title)} <span class="label">${saved.keys(l.id).length}</span></h3>
+        ${html ? `<ul class="saved-list">${html}</ul>` : `<p class="wish-note">Nothing here yet. Use “Save this pattern” in the Generator or on All patterns.</p>`}`;
+    }).join("");
+  });
 
   $("#login").addEventListener("submit", (ev) => {
     ev.preventDefault();

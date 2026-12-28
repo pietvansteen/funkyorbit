@@ -1,24 +1,24 @@
 /* Funky Orbit web app: works offline in a sports hall without (good) wifi, on every page.
    Pages and data.json come from the network when possible, otherwise the last copy we got.
    Scripts, styles and fonts (all our own) come from the cache first. The cache name is set by tools/release.py. */
-const VERSION = "fo-site-3.6.2-e08496";
+const VERSION = "fo-site-3.7.0-68677b";
 const PAGES = ["/", "/stats/", "/patterns/", "/gen/", "/names/", "/wish/", "/rules/", "/changes/", "/request/"];
 const FILES = [
   ...PAGES,
-  "/app.js?v=3.6.2-e08496",
-  "/stats/stats.js?v=3.6.2-e08496",
-  "/patterns/patterns.js?v=3.6.2-e08496",
-  "/gen/gen.js?v=3.6.2-e08496",
-  "/map/map.js?v=3.6.2-e08496",
-  "/names/names.js?v=3.6.2-e08496",
-  "/changes/changes.js?v=3.6.2-e08496",
-  "/request/request.js?v=3.6.2-e08496",
-  "/wish/wish.js?v=3.6.2-e08496",
-  "/rules/rules.js?v=3.6.2-e08496",
-  "/rules/engine.js?v=3.6.2-e08496",
-  "/shared.js?v=3.6.2-e08496",
-  "/style.css?v=3.6.2-e08496",
-  "/favicon.svg?v=3.6.2-e08496",
+  "/app.js?v=3.7.0-68677b",
+  "/stats/stats.js?v=3.7.0-68677b",
+  "/patterns/patterns.js?v=3.7.0-68677b",
+  "/gen/gen.js?v=3.7.0-68677b",
+  "/map/map.js?v=3.7.0-68677b",
+  "/names/names.js?v=3.7.0-68677b",
+  "/changes/changes.js?v=3.7.0-68677b",
+  "/request/request.js?v=3.7.0-68677b",
+  "/wish/wish.js?v=3.7.0-68677b",
+  "/rules/rules.js?v=3.7.0-68677b",
+  "/rules/engine.js?v=3.7.0-68677b",
+  "/shared.js?v=3.7.0-68677b",
+  "/style.css?v=3.7.0-68677b",
+  "/favicon.svg?v=3.7.0-68677b",
   "/manifest.webmanifest",
   "/changelog.json",
   "/icons/icon-192.png?v=2",

@@ -263,12 +263,12 @@
   $("#date").addEventListener("change", showGps);
   $("#gps-retry").addEventListener("click", () => { gpsError = "Looking for the position…"; showGps(); startGps(); });
 
-  // the patterns saved in the Generator as practised but not filmed yet: one tap fills in the siteswap
+  // the patterns we saved as practised but not filmed yet: one tap fills in the siteswap
   async function loadSaved() {
     let token = "";
     try { token = localStorage.getItem("fo_admin") || ""; } catch (e) {}
     const r = await fetch("/api/saved", { headers: { Authorization: `Bearer ${token}` }, cache: "no-store" }).catch(() => null);
-    const list = r && r.ok ? (await r.json()).saved : [];
+    const list = r && r.ok ? (await r.json()).saved.filter((x) => (x.list || "practised") === "practised") : [];
     const chips = list.map((x) => {
       const item = BY_KEY.get(x.key) || {};
       const ss = item.ss || item.alt || (item.a ? `${item.a} ${item.b}` : x.key);
