@@ -1,5 +1,16 @@
 [
   {
+    "version": "4.0.0",
+    "date": "2026-12-30",
+    "changes": [
+      "Generator: a new version for everyone, which draws a pattern that fits you, with the difficulty as the main choice",
+      "Set your difficulty: say how well you do the 5, 7, 8, 9, a and b, and the stars on the whole site become yours (saved on your device); without it you see our rating",
+      "Generator: a name for every difficulty, from Relaxed to Extreme, and the number of patterns that match your choices",
+      "Generator: change the club colours to match your own clubs, for the whole club or for the top, body, middle, handle and knob apart",
+      "Our own generator, with the options only we need, is now only for us"
+    ]
+  },
+  {
     "version": "3.7.0",
     "date": "2026-12-28",
     "changes": [

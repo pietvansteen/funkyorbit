@@ -12,7 +12,7 @@ Google Sheet ──(daily, or at once)──> sync ──> data/data.json ──
 
 | Folder | What |
 |---|---|
-| `site/` | The website: `index.html` + `app.js` (progress and videos), `patterns/` (all patterns), `stats/` (funny stats and the map of filming locations), `gen/` (pattern generator), `map/` (the map on the Stats page, with Leaflet), `names/` (Behind the Name), `wish/` (Wish Tricks), `rules/` (How it works; `rules/engine.js` holds the colour and difficulty rules in JS), `catch/` and `login/` (both hidden), `changes/` (release notes), `shared.js`, `style.css`, icons |
+| `site/` | The website: `index.html` + `app.js` (progress and videos), `patterns/` (all patterns), `stats/` (funny stats and the map of filming locations), `gen/` (pattern generator for everyone, with `gen/ours/` for our own), `map/` (the map on the Stats page, with Leaflet), `names/` (Behind the Name), `wish/` (Wish Tricks), `rules/` (How it works; `rules/engine.js` holds the colour and difficulty rules in JS), `catch/` and `login/` (both hidden), `changes/` (release notes), `shared.js`, `style.css`, icons |
 | `sync/sync.py` | Fetches the Sheet tabs as CSV and writes `data/data.json` |
 | `likes/likes.py` | Small API: likes (one per visitor per video, via a cookie) and feature requests, both in SQLite, and logging a pattern we juggled (via the Apps Script) |
 | `apps-script/FunkyOrbit.gs` | Apps Script bound to the Sheet: writes a logged pattern as a new row in *Done* |
@@ -83,7 +83,9 @@ Umami shows page views, visitors, bounce rate and visit duration per day, week o
 | `Sort patterns` | `sort` | the sort order is chosen (All patterns) |
 | `Date filter` | `range` | the date filter changes (home) |
 | `Open group` | `group` | a progress tile opens (home) |
-| `Draw pattern` | `period`, `stars`, `hide`, `found` | the generator draws a pattern |
+| `Draw pattern` | `period`, `stars`, `hide`, `found`, `own` | the generator draws a pattern (`own`: with the visitor's own difficulty) |
+| `Set difficulty` | the level per throw (0 easy, 1 comfortable, 2 learning) or `reset` | someone saves their own difficulty |
+| `Club colours` | `club`, `part`, `colour` | someone changes the club colours in the generator |
 | `Send request` | | a feature request is sent |
 | `Wish` | `key`, `push`, `email` | someone wishes for a pattern |
 | `Wish online seen` | `key` | the banner says that a wish came true |
@@ -163,6 +165,12 @@ After a change to `FunkyOrbit.gs`: *Deploy > Manage deployments*, edit, *New ver
 The hidden page `/catch/` (`noindex`, disallowed in `robots.txt`) is where Piet, Mees, Hanna, Uwe, Wiebke and Markus rate the filmed patterns for a show: swipe right to catch it (nice and doable on stage), left to drop it. Log in once per device with **Log in** in the footer (`/login/`, also the way in for the installed app, which has no address bar), using a personal password from `SWIPE_TOKENS` in `.env` (`Hanna=...,Uwe=...,Wiebke=...,Markus=...`, letters and digits only) or `ADMIN_TOKEN`. The menu then shows **Catch or Drop**, on phones under **More**. A personal password opens nothing else and keeps you under your own name: no choosing a name, and the API refuses swipes as anyone else. The admin password chooses a name, as Piet and Mees do. Give each person their own password.
 
 Everyone judges each pattern with a video once. A card always fits the screen and shows how much fun we rated a pattern and its difficulty, with the rest of the details behind **More info** (not the start position, which does not matter for a show). A clear layer over a playing video takes the touches: a horizontal drag swipes and a tap pauses or plays (through the YouTube IFrame API), so YouTube's own controls are not used on this page. **Skip** puts a card at the back of the stack for later; that is remembered on the device, not on the server. The overview shows the catches by match (all six, five, four, three, two, one) or by family. It opens for good once you have had every card one time (a skipped card counts, remembered on the device), also when new videos add new cards later, and it only shows cards you have judged yourself. Before that, it shows only the patterns everyone has judged. Swipes are stored in `data/swipes.db` (`GET /api/swipes`, `POST /api/swipe` and `DELETE /api/swipe`). To add a person, extend `PEOPLE` in `likes/likes.py` and give them a password in `SWIPE_TOKENS`.
+
+## Two generators and the personal difficulty
+
+`/gen/` is for everyone: no sync patterns, *Juggler 1* and *Juggler 2* instead of our names, and club colours visitors can change (`site/gen/clubs.js`, saved on the device). `/gen/ours/` is our own, with all its options; it only opens on a device with the admin password, and the two link to each other there.
+
+With **Set your difficulty** a visitor says for the 5, 7, 8, 9, a and b: Learning, Comfortable or Easy. From then on every page shows their stars instead of ours (saved on the device). Our score from the Sheet stays the base; per throw only the difference with our own levels counts (we: 5, 7, 8 and 9 easy, a and b comfortable). One step is 1 point, plus 0.4 for each next time the throw is in the pattern; a sync pattern is worked out per juggler and the harder side counts. The levels and points are at the top of the personal difficulty part of `site/shared.js` (`OUR_LEVELS`, `LEVEL_NEXT`). Our own generator, How it works, Catch or Drop, the Add page and the time estimate on Stats always use our rating.
 
 ## Versions and release notes
 

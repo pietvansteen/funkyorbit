@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0d1322">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=2">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Funky Orbit">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<style>html { background: #0d1322; color-scheme: dark; }</style>
+<meta name="robots" content="noindex">
+<title>Our generator · Project Funky Orbit</title>
+<meta name="description" content="Picks the next club passing pattern for us to throw and film.">
+<link rel="icon" href="/favicon.svg?v=4.0.0-41bd26" type="image/svg+xml">
+<link rel="preload" href="/fonts/figtree-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/unbounded-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/style.css?v=4.0.0-41bd26">
+</head>
+<body class="gen-page">
+<header class="wrap top">
+  <a class="brand" href="/" aria-label="Funky Orbit, home">
+    <img src="/favicon.svg?v=4.0.0-41bd26" width="46" height="46" alt="">
+    <b>Funky Orbit</b>
+  </a>
+  <nav class="nav" aria-label="Pages">
+    <a href="/">Progress</a>
+    <a href="/patterns/">All patterns</a>
+    <a href="/gen/" aria-current="page">Generator</a>
+    <a href="/stats/">Stats</a>
+    <a href="/names/">Behind the Name</a>
+    <a href="/wish/">Wish Tricks</a>
+  </nav>
+</header>
+
+<main class="wrap">
+  <section class="pick" aria-live="polite">
+    <div class="gen-top"><span class="label">Next pattern to throw</span><a class="gen-switch" href="/gen/">Public generator</a></div>
+    <div id="pick"><p class="muted">Loading the list…</p></div>
+    <p class="pick-note" id="pick-note" hidden>This pattern no longer matches your options. Press <b>Draw again</b> for a new one.</p>
+    <button type="button" class="draw" id="draw" disabled>
+      <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 0 1 13.7-5.6L20 8.7M20 4v4.7h-4.7M20 12a8 8 0 0 1-13.7 5.6L4 15.3M4 20v-4.7h4.7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      Draw again
+    </button>
+  </section>
+
+  <section class="saved" id="saved" aria-labelledby="h-saved" hidden>
+    <div class="section-head"><h2 id="h-saved">Practised, not filmed yet</h2><span class="label">only for us</span></div>
+    <ul class="saved-list" id="saved-list"></ul>
+  </section>
+
+  <section class="options" aria-labelledby="h-opt">
+    <h2 id="h-opt" class="label">Options</h2>
+
+    <div class="opt-row">
+      <label class="opt check">
+        <input type="checkbox" id="hide">
+        <span><span class="opt-name">Hide colours</span><small>The digits stay grey, so you work out the orbits yourself. Tap a digit to check its colour.</small></span>
+      </label>
+      <label class="opt check">
+        <input type="checkbox" id="hidehands">
+        <span><span class="opt-name">Hide hands</span><small>Only the siteswap, without the clubs in each hand at the start.</small></span>
+      </label>
+      <label class="opt check">
+        <input type="checkbox" id="hidediff">
+        <span><span class="opt-name">Hide difficulty</span><small>The stars of the drawn pattern stay hidden, so they don't influence you. Tap to see them.</small></span>
+      </label>
+    </div>
+
+    <div class="opt">
+      <span class="opt-name">Period</span>
+      <div class="seg" role="group" aria-label="Period or sync" data-opt="period">
+        <button type="button" data-v="all">All</button>
+        <button type="button" data-v="3">3</button>
+        <button type="button" data-v="5">5</button>
+        <button type="button" data-v="7">7</button>
+        <button type="button" data-v="async">Async</button>
+        <button type="button" data-v="sync">Sync</button>
+      </div>
+    </div>
+
+    <div class="opt">
+      <span class="opt-name">Club colours</span>
+      <div class="pair">
+        <span class="pair-label">Must contain</span>
+        <div class="multi" role="group" aria-label="Pattern must contain these club colours" data-list="colorsIn">
+          <button type="button" data-v="W"><i class="sw c-w"></i>white</button>
+          <button type="button" data-v="B"><i class="sw c-b"></i>blue</button>
+          <button type="button" data-v="O"><i class="sw c-o"></i>orange</button>
+          <button type="button" data-v="R"><i class="sw c-r"></i>pink</button>
+        </div>
+        <span class="pair-label">Leave out</span>
+        <div class="multi out" role="group" aria-label="Pattern must not contain these club colours" data-list="colorsOut">
+          <button type="button" data-v="W"><i class="sw c-w"></i>white</button>
+          <button type="button" data-v="B"><i class="sw c-b"></i>blue</button>
+          <button type="button" data-v="O"><i class="sw c-o"></i>orange</button>
+          <button type="button" data-v="R"><i class="sw c-r"></i>pink</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="opt">
+      <span class="opt-name">Throws</span>
+      <small class="hint">Sync throws count as their siteswap twin: 3p = 7 · 4p = 9 · 5p = b · 3 = 6 · 4 = 8 · 5 = a · 1 = 2</small>
+      <div class="pair">
+        <span class="pair-label">Must contain</span>
+        <div class="multi throws" role="group" aria-label="Pattern must contain these throws" data-list="throwsIn"></div>
+        <span class="pair-label">Leave out</span>
+        <div class="multi throws out" role="group" aria-label="Pattern must not contain these throws" data-list="throwsOut"></div>
+      </div>
+    </div>
+
+    <label class="opt check">
+      <input type="checkbox" id="skipfam" checked>
+      <span><span class="opt-name">Skip last family</span><small id="lastfam">Not from the same family as the last pattern we filmed.</small></span>
+    </label>
+
+    <label class="opt check">
+      <input type="checkbox" id="skipdone" checked>
+      <span><span class="opt-name">Skip already filmed patterns</span><small>Turn this off to pick from every pattern, including the ones we have already filmed.</small></span>
+    </label>
+
+    <div class="opt">
+      <span class="opt-name">Difficulty <button type="button" class="reset" id="stars-reset" hidden>All</button></span>
+      <div class="range" id="range">
+        <input type="range" id="lo" min="0.5" max="5" step="0.5" value="0.5" aria-label="Minimum stars">
+        <input type="range" id="hi" min="0.5" max="5" step="0.5" value="5" aria-label="Maximum stars">
+        <div class="range-track"><i id="range-fill"></i></div>
+      </div>
+      <div class="range-label" id="range-label">Any difficulty</div>
+    </div>
+
+    <p class="pool-line"><span class="label" id="pool"></span> <button type="button" class="reset" id="reset-all">Reset all options</button></p>
+  </section>
+</main>
+
+<footer class="wrap"><span>funkyorbit.nl · Pick the next pattern to throw. <span id="updated"></span></span> <span class="foot-links"><a class="version" href="/changes/">v4.0.0 · What's new</a> · <a href="/rules/">How it works</a> · <a class="request-link" href="/request/">Request a feature</a></span></footer>
+<script src="/shared.js?v=4.0.0-41bd26"></script>
+<script src="/gen/ours/ours.js?v=4.0.0-41bd26"></script>
+</body>
+</html>

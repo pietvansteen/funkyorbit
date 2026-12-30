@@ -214,12 +214,15 @@
     const unknown = [...new Set(list.flatMap((s) => s.seq).filter((t) => !(t in WEIGHT)))];
     if (unknown.length) return { unknown };
     let best = null;
+    const each = []; // every side, for the personal difficulty (FO.level in shared.js)
     for (const s of list) {
       const one = layer1(s, clubs), two = layer2(s);
       const sum = (l) => l.reduce((a, b) => a + b.points, 0);
       const exact = sum(one) + sum(two);
+      each.push({ seq: s.seq.join(""), exact });
       if (!best || exact > best.exact) best = { exact, who: s.who, seq: s.seq.join(""), layer1: one, layer2: two, l1: sum(one), l2: sum(two) };
     }
+    best.sides = each;
     best.score = round1(best.exact);
     best.stars = starsFor(best.score);
     return best;

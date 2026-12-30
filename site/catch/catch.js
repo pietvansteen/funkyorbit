@@ -457,7 +457,7 @@
     } catch (e) {
       return (showOnly("login"), loginMsg("The patterns could not be loaded. Please try again in a moment."));
     }
-    initPopup(data);
+    initPopup(data, { ours: true });
     likes.load();
     for (const p of data.all || []) if (!ITEMS.has(p.key)) ITEMS.set(p.key, p);
     cards = [...new Set((data.patterns || []).filter((p) => p.youtubeId).map((p) => p.key))];

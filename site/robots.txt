@@ -3,3 +3,4 @@ Disallow: /requests/
 Disallow: /add/
 Disallow: /catch/
 Disallow: /login/
+Disallow: /gen/ours/

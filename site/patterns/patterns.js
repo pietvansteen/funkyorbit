@@ -418,6 +418,9 @@
     $("#" + hi).addEventListener("input", (ev) => { filters[hi] = Math.max(parseFloat(ev.target.value), filters[lo]); applyFilter(); });
   }
 
+  // the visitor set their own difficulty: new stars, so also another order and other matches
+  document.addEventListener("fo:level", () => { if (!ITEMS.length) return; render(); applyFilter(); });
+
   async function start() {
     let data;
     try {
@@ -461,6 +464,7 @@
     for (const n of (params.get("clubs") || "").split(",")) if (clubs.includes(+n)) filters.clubs.add(+n);
     // a link with filters shows them
     if (extraFilters() || filters.sort !== "family") { $("#filter-panel").hidden = false; $("#more").setAttribute("aria-expanded", "true"); }
+    $("#level-note").innerHTML = FO.level.note();
     render();
     query = params.get("q") || "";
     $("#q").value = query;

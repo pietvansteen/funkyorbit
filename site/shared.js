@@ -11,9 +11,12 @@
     // Each throw gets the colour of the club it throws, from the "Kleuren" tabs of the Sheet.
     return throws.map((t, i) => {
       const c = colors && CLUB[colors[i]];
-      return `<b class="${c ? "c-" + c[0] : ""}"${c ? ` title="${c[1]} club"` : ""}>${esc(t)}</b>`;
+      return `<b class="${c ? "c-" + c[0] : ""}"${c ? ` title="${NAMES[colors[i]]} club"` : ""}>${esc(t)}</b>`;
     }).join("");
   }
+
+  // the names of the club colours, which the public generator can change (setClubs)
+  const NAMES = { W: "white", B: "blue", O: "orange", R: "pink" };
 
   function siteswap(ss, size, colors) {
     return `<span class="ss ${size}" aria-label="siteswap ${esc(ss)}">${boxes([...ss], colors)}</span>`;
@@ -80,17 +83,47 @@
   }
 
   // The club as in our logo: pink end cap, slim body, white tape, turquoise handle, pink knob
-  const clubIcon = (c) => `<svg class="club-ic" viewBox="-13 -2 26 147" aria-hidden="true"><path d="M-4 78H4L3 135.5H-3Z" fill="#2bb5aa"/><rect x="-5" y="135" width="10" height="7.6" rx="3" fill="#d93a78"/><path d="M-6.4 3.4C-9.6 12-11.6 24-11.6 33C-11.6 45-6.4 60-4.8 74H4.8C6.4 60 11.6 45 11.6 33C11.6 24 9.6 12 6.4 3.4Z" fill="${CLUB_FILL[c] || "#5a6683"}"/><rect x="-5.2" y="73.6" width="10.4" height="4.6" rx="0.6" fill="#f4f5f7"/><rect x="-6.6" y="-1.2" width="13.2" height="4.4" rx="1.6" fill="#d93a78"/></svg>`;
-  const NAMES = { W: "white", B: "blue", O: "orange", R: "pink" };
+  const clubIcon = (c) => {
+    const k = CLUB[c] && CLUB[c][0], ours = OUR_CLUBS[c] || { top: "#d93a78", body: "#5a6683", middle: "#f4f5f7", handle: "#2bb5aa", knob: "#d93a78" };
+    const fill = (part) => (k ? `style="fill:var(--club-${k}-${part},${ours[part]});stroke:var(--club-${k}-${part}-edge,none)"` : `fill="${ours[part]}"`);
+    return `<svg class="club-ic" viewBox="-13 -2 26 147" aria-hidden="true"><path d="M-4 78H4L3 135.5H-3Z" ${fill("handle")}/><rect x="-5" y="135" width="10" height="7.6" rx="3" ${fill("knob")}/><path d="M-6.4 3.4C-9.6 12-11.6 24-11.6 33C-11.6 45-6.4 60-4.8 74H4.8C6.4 60 11.6 45 11.6 33C11.6 24 9.6 12 6.4 3.4Z" ${fill("body")}/><rect x="-5.2" y="73.6" width="10.4" height="4.6" rx="0.6" ${fill("middle")}/><rect x="-6.6" y="-1.2" width="13.2" height="4.4" rx="1.6" ${fill("top")}/></svg>`;
+  };
+  // ---------- club colours of the visitor (public generator): from top to bottom, the parts of a club ----------
+  // CSS variables on the page, used by the digits (.c-o …) and by clubIcon. Without them: our own clubs.
+  const CLUB_PARTS = ["top", "body", "middle", "handle", "knob"];
+  const OUR_CLUBS = Object.fromEntries(Object.entries(CLUB_FILL).map(([c, body]) => [c, { top: "#d93a78", body, middle: "#f4f5f7", handle: "#2bb5aa", knob: "#d93a78" }]));
+  const luminance = (hex) => {
+    const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  // clubs: {W: {top, body, middle, handle, knob}, B, O, R}, only the changed ones; nameOf(hex) gives a word for the labels
+  function setClubs(clubs, nameOf) {
+    const css = document.documentElement.style;
+    for (const [c, [k, ours]] of Object.entries(CLUB)) {
+      const own = clubs[c];
+      for (const part of CLUB_PARTS) {
+        const name = `--club-${k}-${part}`;
+        own ? css.setProperty(name, own[part]) : css.removeProperty(name);
+        // a dark part gets a thin edge, else it disappears on the dark page
+        own && luminance(own[part]) < 0.05 ? css.setProperty(`${name}-edge`, "#98a3bd") : css.removeProperty(`${name}-edge`);
+      }
+      own ? css.setProperty(`--club-${k}-ink`, luminance(own.body) > 0.3 ? "#15203b" : "#fff") : css.removeProperty(`--club-${k}-ink`);
+      NAMES[c] = own ? nameOf(own.body) : ours;
+    }
+  }
 
   // As in our videos: Mees on the left, Piet on the right; Piet (juggler 1) starts. Per hand the clubs in
   // the order they are thrown. `shown(i)` says whether the colour of digit i may be shown (for "Hide colours").
-  function startHtml(p, shown = () => true) {
+  // `numbered` (public generator): Juggler 1, who starts, on the left and Juggler 2 on the right, without our names.
+  function startHtml(p, shown = () => true, numbered = false) {
     const hands = startHands(p);
     if (!hands) return "";
     // Not sync: Piet is juggler 1. Sync: part A is Mees's, part B Piet's.
     const piet = p.ss ? 0 : 1;
-    const jugglers = [
+    const jugglers = numbered ? [
+      { name: "Juggler 1", h: hands[0], starts: !!p.ss },
+      { name: "Juggler 2", h: hands[1] },
+    ] : [
       { name: "Mees", h: hands[1 - piet] },
       { name: "Piet", h: hands[piet], starts: !!p.ss }, // in sync patterns both start together
     ];
@@ -223,10 +256,119 @@
       <span class="tip-text" id="score-tip" role="tooltip"><b>Difficulty score ${p.score}</b>
         It adds up how hard the throws are (more spins and more passes are harder; selfs and zips give a moment of rest)
         plus extra points for tricky combinations, such as a dragon (9_5), a 5 next to a triple, or two triples in a row.
-        Our patterns go from about 1 (easiest) to ${Math.ceil(maxScore)} (hardest).
+        ${myLevel && !POP.ours ? "Your own levels count too: a throw that is harder for you than for us adds points, an easier one takes some off. " : ""}The patterns go from about ${myLevel && !POP.ours ? "0" : "1"} (easiest) to ${Math.ceil(maxScore)} (hardest).
         ½ ★ is a score below 4 and 5 ★ is 18.5 or more; in the middle the steps are smallest, so half a star there is 1 to 1.5 points.
         <a class="tip-link" href="/rules/#difficulty">How the score works →</a></span></span>`;
   }
+
+  // ---------- personal difficulty (4.0.0): the visitor says how hard each throw is, and every star on the site follows ----------
+  // The Sheet's score is ours, so it already holds how good we are: OUR_LEVELS. Per throw only the difference between the
+  // visitor's level and ours counts: 1 point per step, and 0.4 more for every next time the same juggler throws it.
+  // Someone with exactly our levels gets exactly our stars. Without a choice (fo_level) everything shows our rating.
+  const LEVEL_KEY = "fo_level";
+  const LEVELS = [
+    { id: 2, name: "Learning", hint: "I can't do it reliably yet" },
+    { id: 1, name: "Comfortable", hint: "it usually works" },
+    { id: 0, name: "Easy", hint: "I don't have to think about it" },
+  ];
+  const LEVEL_THROWS = [
+    { title: "Passes", list: [["5", "zap"], ["7", "single pass"], ["9", "double pass"], ["b", "triple pass"]] },
+    { title: "Selfs", list: [["8", "heff, double self"], ["a", "triple self"]] },
+  ];
+  const OUR_LEVELS = { 5: 0, 7: 0, 8: 0, 9: 0, a: 1, b: 1 };
+  const LEVEL_NEXT = 0.4;
+  const STAR_NAMES = [[5, "Extreme"], [4.5, "Very hard"], [3.5, "Hard"], [2.5, "Challenging"], [1.5, "Moderate"], [0, "Relaxed"]];
+  const starName = (n) => STAR_NAMES.find(([from]) => n >= from)[1];
+  const STAR_FROM = [[18.5, 5], [15.5, 4.5], [12.5, 4], [10, 3.5], [8.5, 3], [7.5, 2.5], [6.5, 2], [5.5, 1.5], [4, 1], [0, 0.5]]; // as in rules/engine.js
+
+  function readLevel() {
+    try {
+      const l = JSON.parse(localStorage.getItem(LEVEL_KEY) || "null");
+      return l && Object.keys(OUR_LEVELS).every((t) => [0, 1, 2].includes(l[t])) ? l : null;
+    } catch (e) { return null; }
+  }
+  let myLevel = readLevel();
+
+  // the points for one juggler's throws
+  function levelPoints(seq, level) {
+    let sum = 0;
+    for (const t of Object.keys(OUR_LEVELS)) {
+      const n = [...seq].filter((c) => c === t).length;
+      if (n) sum += (level[t] - OUR_LEVELS[t]) * (1 + LEVEL_NEXT * (n - 1));
+    }
+    return sum;
+  }
+  function personalScore(p, level) {
+    let score;
+    if (p.ss) score = p.ourScore + levelPoints(p.ss.toLowerCase(), level);
+    else {
+      // sync: each juggler apart, and the harder side counts, which can be the other one now
+      const R = window.FORules, r = R && R.score({ a: p.a.toLowerCase(), b: p.b.toLowerCase() });
+      if (r && r.sides) score = p.ourScore + Math.max(...r.sides.map((s) => s.exact + levelPoints(s.seq, level))) - r.exact;
+      else score = p.ourScore + Math.max(...[p.a, p.b].map((s) => levelPoints((s.toLowerCase().match(SYNC_THROW) || []).map((x) => SYNC_AS[x] || x), level)));
+    }
+    return Math.max(0, Math.round(score * 10 + 1e-6) / 10);
+  }
+  // Puts the visitor's score and stars on every pattern of data.json; ours stay in ourScore and ourStars.
+  function applyLevel(all) {
+    for (const p of all || []) {
+      if (p.ourScore === undefined) { p.ourScore = p.score; p.ourStars = p.stars; }
+      const own = myLevel && p.ourScore != null;
+      p.score = own ? personalScore(p, myLevel) : p.ourScore;
+      p.stars = own ? STAR_FROM.find(([from]) => p.score >= from)[1] : p.ourStars;
+    }
+  }
+  function saveLevel(level) {
+    myLevel = level;
+    try { level ? localStorage.setItem(LEVEL_KEY, JSON.stringify(level)) : localStorage.removeItem(LEVEL_KEY); } catch (e) {}
+    if (!POP.ours) {
+      applyLevel(POP.all);
+      POP.maxScore = Math.max(0, ...POP.all.map((p) => p.score || 0));
+    }
+    document.querySelectorAll("[data-diff-key]").forEach((el) => { el.outerHTML = diffRow(el.dataset.diffKey); });
+    document.querySelectorAll("[data-level-note]").forEach((el) => { el.outerHTML = levelNote(); });
+    document.dispatchEvent(new Event("fo:level")); // the page draws its stars again
+  }
+  // Whose stars these are, and the way to change it. Nothing on pages that always show ours.
+  const levelNote = () => (POP.ours ? "" : `<button type="button" class="level-note" data-level-note aria-haspopup="dialog">${myLevel ? "Your rating · change" : "Our rating · make it yours"}</button>`);
+
+  function openLevel() {
+    let dlg = document.getElementById("level-dialog");
+    if (!dlg) {
+      dlg = document.createElement("dialog");
+      dlg.className = "modal wish-dialog level-dialog";
+      dlg.id = "level-dialog";
+      dlg.setAttribute("aria-labelledby", "level-title");
+      document.body.appendChild(dlg);
+      dlg.addEventListener("click", (ev) => {
+        if (ev.target === dlg || ev.target.closest("[data-level-close]")) { dlg.close(); return; }
+        if (ev.target.closest("[data-level-reset]")) { track("Set difficulty", { reset: true }); saveLevel(null); dlg.close(); }
+      });
+      dlg.addEventListener("submit", (ev) => {
+        ev.preventDefault();
+        const level = {};
+        for (const t of Object.keys(OUR_LEVELS)) level[t] = +dlg.querySelector(`input[name="lv-${t}"]:checked`).value;
+        track("Set difficulty", level);
+        saveLevel(level);
+        dlg.close();
+      });
+    }
+    const now = myLevel || { 5: 1, 7: 1, 8: 1, 9: 1, a: 1, b: 1 };
+    const row = ([t, name]) => `<fieldset class="level-row"><legend><b class="mono">${t}</b> ${name}</legend><div class="level-choice">${LEVELS.map((l) =>
+      `<label><input type="radio" name="lv-${t}" value="${l.id}"${now[t] === l.id ? " checked" : ""}><span>${l.name}</span></label>`).join("")}</div></fieldset>`;
+    dlg.innerHTML = `<form class="wish-form">
+      <button type="button" class="modal-close" data-level-close aria-label="Close"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
+      <h2 id="level-title">Set your difficulty</h2>
+      <p>How well do you do each throw? The stars on the whole site then fit you.</p>
+      <ul class="level-help">${LEVELS.map((l) => `<li><b>${l.name}</b>: ${l.hint}</li>`).join("")}</ul>
+      ${LEVEL_THROWS.map((g) => `<h3 class="label">${g.title}</h3>${g.list.map(row).join("")}`).join("")}
+      <p class="wish-note">Can't do a throw? Leave it out under Throws${location.pathname === "/gen/" ? "" : ` in the <a href="/gen/">Generator</a>`}.</p>
+      <div class="level-actions"><button type="submit" class="draw">Save</button>${myLevel ? `<button type="button" class="reset" data-level-reset>Reset to Piet &amp; Mees' rating</button>` : ""}</div>
+      <p class="wish-note">Saved on this device only.</p>
+    </form>`;
+    dlg.showModal();
+  }
+  document.addEventListener("click", (ev) => { if (ev.target.closest("[data-level-note], [data-level-open]")) openLevel(); });
 
   // ---------- visitor statistics (Umami, self-hosted: web/nginx.conf passes /u/ on to it) ----------
   // Page views, referrers, countries, devices and visit times come with the tracker; track() adds our own events.
@@ -339,12 +481,16 @@
   // ---------- pattern pop-up, on Progress and All patterns ----------
   // Every pattern opens it: thrown ones with their video and our rating, the others as "Not thrown yet".
   // All show the families, the known name and the difficulty. initPopup(data) first; then openPattern(key).
-  const POP = { items: new Map(), done: new Map(), firstTry: new Set(), maxScore: 0, list: null, index: 0, autoplay: false };
+  const POP = { items: new Map(), done: new Map(), firstTry: new Set(), maxScore: 0, all: [], ours: false, list: null, index: 0, autoplay: false };
   const doneRow = (key) => POP.done.get(key);
 
   // saveable: the pop-up has the "Save this pattern" button on logged-in devices (All patterns #69, Generator, Requests & lists)
-  function initPopup(data, { saveable = false } = {}) {
+  // ours: this page always shows our own difficulty, also when the visitor set their own (FO.level)
+  function initPopup(data, { saveable = false, ours = false } = {}) {
     POP.saveable = saveable;
+    POP.ours = ours;
+    POP.all = data.all || [];
+    if (!ours) applyLevel(POP.all);
     if (saveable) loadSaved();
     setStories(data);
     for (const p of data.all || []) {
@@ -466,6 +612,11 @@
     if (play) playVideo(play);
   }
 
+  // drawn again when the visitor changes their levels
+  function diffRow(key) {
+    return `<div class="pop-row pop-diff" data-diff-key="${esc(key)}"><span class="pop-label">Difficulty</span> ${difficulty(POP.items.get(key)[0], POP.maxScore, false)} ${levelNote()}</div>`;
+  }
+
   function patternCard(key, p) {
     const items = POP.items.get(key) || [];
     const item = items[0] || {}; // a pattern that is not on the list only has its Done row
@@ -474,8 +625,7 @@
     const pat = item.kind === "Sync"
       ? syncPattern(item.a, item.b, "lg", item.colors)
       : siteswap(item.ss || p.siteswap, "lg", item.colors || (p && p.colors));
-    const diff = item.stars != null
-      ? `<div class="pop-row pop-diff"><span class="pop-label">Difficulty</span> ${difficulty(item, POP.maxScore, false)}</div>` : "";
+    const diff = item.stars != null ? diffRow(key) : "";
     const video = !p ? "" : p.youtubeId
       ? player(p)
       : `<div class="player no-video"><div class="poster">${esc(p.siteswap)}<small>Thrown, video coming soon</small></div></div>`;
@@ -880,6 +1030,8 @@
   const videoIcon = (p) => (p.youtubeId ? ICON_VIDEO : ICON_SOON);
 
   window.FO = { esc, fmt, CLUB, siteswap, syncPattern, cyclicIncludes, clubsOf, dragonsOf, throwsOf, localSiteswap, matchesLocal, localTag, updated, stars, difficulty, startHtml, day, ago, when, player, thumb, likes, initPopup, openPattern, doneRow, patternHtml, familiesOf, isKnown, setStories, nameLinks, storySlug, clubIcon, videoIcon, track, trackSearch,
+    level: { apply: applyLevel, open: openLevel, note: levelNote, mine: () => myLevel, starName },
+    clubs: { set: setClubs, OURS: OUR_CLUBS, PARTS: CLUB_PARTS },
     saved: { LISTS, keys: savedKeys, button: saveButton, listHtml: savedListHtml },
     notify: { load: loadWishes, push: canPush, email: () => !!WISH.email, homeScreenFirst: () => IOS && !STANDALONE && !!WISH.push && !canPush(), endpoint: pushEndpoint, current: currentPush },
     wishes: { load: loadWishes, button: wishButton, by: wishedBy, list: myWishes, has: hasWish, count: wishCount, order: wishOrder, word: wishWord, remove: removeWish, open: openWish, topHtml: wishTopHtml } };

@@ -231,7 +231,7 @@
         if (p.key && !byKey.has(p.key)) byKey.set(p.key, p);
         if (p.a) byKey.set(R.syncCanon(p.a, p.b), p);
       }
-      initPopup(d);
+      initPopup(d, { ours: true });
     } catch (e) { /* offline without a copy: everything is worked out here */ }
     if (given) showTry(given, true);
     // the hash may point at a section whose content was only just written
