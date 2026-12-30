@@ -1,5 +1,13 @@
 [
   {
+    "version": "4.1.0",
+    "date": "2026-12-30",
+    "changes": [
+      "Generator: switch between Global and Local, to see what each juggler throws",
+      "Generator: show the throws as words (zip, hold, zap, self, pass, heff, double, trelf, triple) instead of digits"
+    ]
+  },
+  {
     "version": "4.0.1",
     "date": "2026-12-30",
     "changes": [

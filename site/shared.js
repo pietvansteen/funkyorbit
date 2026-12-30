@@ -18,8 +18,13 @@
   // the names of the club colours, which the public generator can change (setClubs)
   const NAMES = { W: "white", B: "blue", O: "orange", R: "pink" };
 
-  function siteswap(ss, size, colors) {
-    return `<span class="ss ${size}" aria-label="siteswap ${esc(ss)}">${boxes([...ss], colors)}</span>`;
+  // One word per throw, for people who don't read the digits. Words and no letters: zip and zap would both be Z, hold and heff both H.
+  const THROW_WORDS = { 2: "zip", 4: "hold", 5: "zap", 6: "self", 7: "pass", 8: "heff", 9: "double", a: "trelf", b: "triple" };
+  const throwWord = (t) => THROW_WORDS[t.toLowerCase()] || t;
+
+  function siteswap(ss, size, colors, words = false) {
+    const throws = words ? [...ss].map(throwWord) : [...ss];
+    return `<span class="ss ${size}${words ? " words" : ""}" style="--n:${throws.length}" aria-label="${words ? esc(throws.join(", ")) : `siteswap ${esc(ss)}`}">${boxes(throws, colors)}</span>`;
   }
 
   // Who throws which part of a sync pattern: the first part is juggler 1, the second juggler 2.
@@ -1035,7 +1040,7 @@
   const ICON_SOON = `<span class="row-icon" title="Video coming soon" role="img" aria-label="Video coming soon"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7.5V12l3 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span>`;
   const videoIcon = (p) => (p.youtubeId ? ICON_VIDEO : ICON_SOON);
 
-  window.FO = { esc, fmt, CLUB, siteswap, syncPattern, cyclicIncludes, clubsOf, dragonsOf, throwsOf, localSiteswap, matchesLocal, localTag, updated, stars, difficulty, startHtml, day, ago, when, player, thumb, likes, initPopup, openPattern, doneRow, patternHtml, familiesOf, isKnown, setStories, nameLinks, storySlug, clubIcon, videoIcon, track, trackSearch,
+  window.FO = { esc, fmt, CLUB, siteswap, throwWord, syncPattern, cyclicIncludes, clubsOf, dragonsOf, throwsOf, localSiteswap, matchesLocal, localTag, updated, stars, difficulty, startHtml, day, ago, when, player, thumb, likes, initPopup, openPattern, doneRow, patternHtml, familiesOf, isKnown, setStories, nameLinks, storySlug, clubIcon, videoIcon, track, trackSearch,
     level: { apply: applyLevel, open: openLevel, note: levelNote, mine: () => myLevel, starName },
     clubs: { set: setClubs, OURS: OUR_CLUBS, PARTS: CLUB_PARTS },
     saved: { LISTS, keys: savedKeys, button: saveButton, listHtml: savedListHtml },

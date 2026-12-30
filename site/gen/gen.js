@@ -3,16 +3,18 @@
 (function () {
   "use strict";
 
-  const { esc, fmt, siteswap, difficulty, startHtml, throwsOf, updated, track, level } = window.FO;
+  const { esc, fmt, siteswap, throwWord, difficulty, startHtml, throwsOf, updated, track, level } = window.FO;
   const $ = (sel, el = document) => el.querySelector(sel);
 
-  const DEFAULTS = { period: "all", throwsIn: [], throwsOut: [], hide: false, hidehands: false, hidediff: false, lo: 0.5, hi: 5 };
+  const DEFAULTS = { period: "all", throwsIn: [], throwsOut: [], hide: false, hidehands: false, hidediff: false, lo: 0.5, hi: 5, view: "global", as: "digits" };
   const LISTS = { throwsIn: "throwsOut", throwsOut: "throwsIn" };
   const fresh = () => ({ ...DEFAULTS, throwsIn: [], throwsOut: [] });
   let opts = fresh();
   try { opts = { ...opts, ...JSON.parse(localStorage.getItem("fo_gen_public") || "{}") }; } catch (e) {}
   for (const k of Object.keys(LISTS)) if (!Array.isArray(opts[k])) opts[k] = [];
   if (!["all", "3", "5", "7"].includes(String(opts.period))) opts.period = "all";
+  if (opts.view !== "local") opts.view = "global";
+  if (opts.as !== "words") opts.as = "digits";
   const save = () => { try { localStorage.setItem("fo_gen_public", JSON.stringify(opts)); } catch (e) {} };
 
   let PATTERNS = []; // one entry per unique pattern (key), with all its families
@@ -44,6 +46,20 @@
     });
   }
 
+  // Global: the throws of both jugglers in turn. Local: what each juggler throws, which is every second throw;
+  // juggler 2 comes in on the second one. `at` is the place of a throw in the global siteswap (all periods are odd).
+  const LOCAL_HELP = "Each juggler throws their own row, then again starting with the other hand.";
+  const WORD_HELP = { "9": "double = double pass", a: "trelf = triple self", b: "triple = triple pass" };
+  function patternRows(p) {
+    const n = p.ss.length;
+    if (opts.view !== "local") return [{ at: [...p.ss].map((_, i) => i) }];
+    return [0, 1].map((from) => ({ name: `Juggler ${from + 1}`, at: Array.from({ length: n }, (_, i) => (from + i * 2) % n) }));
+  }
+  function viewSwitch(opt, label, list) {
+    return `<div class="seg small" role="group" aria-label="${label}" data-opt="${opt}">${list.map(([v, name]) =>
+      `<button type="button" data-v="${v}" aria-pressed="${opts[opt] === v}">${name}</button>`).join("")}</div>`;
+  }
+
   function show(p) {
     const box = $("#pick");
     if (!p) {
@@ -54,9 +70,14 @@
     const hidden = pickHidden;
     const shown = (i) => !hidden || revealed.has(i);
     const colors = hidden && p.colors ? [...p.colors].map((c, i) => (shown(i) ? c : " ")).join("") : p.colors;
+    const rows = patternRows(p), words = opts.as === "words";
+    const help = [opts.view === "local" ? LOCAL_HELP : "", words ? Object.keys(WORD_HELP).filter((t) => p.ss.toLowerCase().includes(t)).map((t) => WORD_HELP[t]).join(", ") : ""].filter(Boolean);
     box.innerHTML = `
-      <div class="pick-pat${hidden ? " hidden-colors" : ""}">${siteswap(p.ss, "xl", colors)}</div>
+      <div class="pick-pat${hidden ? " hidden-colors" : ""}">${rows.map((r) =>
+        `${r.name ? `<div class="pat-row"><span class="jn">${r.name}</span>` : ""}${siteswap(r.at.map((i) => p.ss[i]).join(""), "xl", colors && r.at.map((i) => colors[i]), words)}${r.name ? "</div>" : ""}`).join("")}</div>
       ${p.name ? `<p class="pick-name">${FO.nameLinks(p.name)}</p>` : ""}
+      <div class="pat-view">${viewSwitch("view", "Whose throws", [["global", "Global"], ["local", "Local"]])}${viewSwitch("as", "Show the throws as", [["digits", "Digits"], ["words", "Words"]])}</div>
+      ${help.length ? `<p class="pat-help">${help.map((h) => `<span>${h}</span>`).join("")}</p>` : ""}
       ${opts.hidehands ? "" : startHtml(p, shown, true)}
       <dl class="pick-meta">
         <div><dt>Family</dt><dd>${p.families.map(esc).join("<br>")}</dd></div>
@@ -67,7 +88,8 @@
       </dl>`;
     if (hidden) {
       // every grey digit can be tapped (or chosen with the keyboard) to show its colour
-      box.querySelectorAll(".pick-pat .ss b").forEach((b, i) => {
+      box.querySelectorAll(".pick-pat .ss b").forEach((b, nth) => {
+        const i = rows.flatMap((r) => r.at)[nth];
         if (revealed.has(i)) return;
         b.dataset.digit = i;
         b.setAttribute("role", "button");
@@ -105,7 +127,11 @@
       seg.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === String(opts[seg.dataset.opt]))));
     });
     document.querySelectorAll("[data-list]").forEach((g) => {
-      g.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(opts[g.dataset.list].includes(b.dataset.v))));
+      g.classList.toggle("words", opts.as === "words");
+      g.querySelectorAll("button").forEach((b) => {
+        b.setAttribute("aria-pressed", String(opts[g.dataset.list].includes(b.dataset.v)));
+        b.textContent = opts.as === "words" ? throwWord(b.dataset.v) : b.dataset.v;
+      });
     });
     $("#hide").checked = opts.hide;
     $("#hidehands").checked = opts.hidehands;
@@ -145,7 +171,17 @@
 
   document.addEventListener("click", (ev) => {
     const b = ev.target.closest(".seg[data-opt] button");
-    if (b) { opts[b.parentElement.dataset.opt] = b.dataset.v; changed(); return; }
+    if (b) {
+      const opt = b.parentElement.dataset.opt, v = b.dataset.v;
+      opts[opt] = v;
+      changed();
+      if (opt === "view" || opt === "as") {
+        show(current);
+        $(`[data-opt="${opt}"] [data-v="${v}"]`).focus({ preventScroll: true }); // drawn again: keep the keyboard's place
+        track("Show throws", { view: opts.view, as: opts.as });
+      }
+      return;
+    }
     const m = ev.target.closest("[data-list] button");
     if (m) {
       // a throw is either in "must contain" or in "leave out", never both
@@ -155,7 +191,7 @@
       changed();
       return;
     }
-    if (ev.target.closest("#reset-all")) { opts = fresh(); pickHidden = false; diffRevealed = false; changed(); show(current); return; }
+    if (ev.target.closest("#reset-all")) { opts = { ...fresh(), view: opts.view, as: opts.as }; pickHidden = false; diffRevealed = false; changed(); show(current); return; }
     if (ev.target.closest("#draw")) {
       draw();
       track("Draw pattern", { own: !!level.mine(), period: opts.period, stars: `${opts.lo}-${opts.hi}`, hide: opts.hide, found: !!current });
