@@ -1,5 +1,12 @@
 [
   {
+    "version": "4.0.1",
+    "date": "2026-12-30",
+    "changes": [
+      "Generator: when logged in, the site remembers which of the two generators we used last"
+    ]
+  },
+  {
     "version": "4.0.0",
     "date": "2026-12-30",
     "changes": [

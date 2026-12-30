@@ -1,26 +1,26 @@
 /* Funky Orbit web app: works offline in a sports hall without (good) wifi, on every page.
    Pages and data.json come from the network when possible, otherwise the last copy we got.
    Scripts, styles and fonts (all our own) come from the cache first. The cache name is set by tools/release.py. */
-const VERSION = "fo-site-4.0.0-41bd26";
+const VERSION = "fo-site-4.0.1-a54acb";
 const PAGES = ["/", "/stats/", "/patterns/", "/gen/", "/gen/ours/", "/names/", "/wish/", "/rules/", "/changes/", "/request/"];
 const FILES = [
   ...PAGES,
-  "/app.js?v=4.0.0-41bd26",
-  "/stats/stats.js?v=4.0.0-41bd26",
-  "/patterns/patterns.js?v=4.0.0-41bd26",
-  "/gen/gen.js?v=4.0.0-41bd26",
-  "/gen/clubs.js?v=4.0.0-41bd26",
-  "/gen/ours/ours.js?v=4.0.0-41bd26",
-  "/map/map.js?v=4.0.0-41bd26",
-  "/names/names.js?v=4.0.0-41bd26",
-  "/changes/changes.js?v=4.0.0-41bd26",
-  "/request/request.js?v=4.0.0-41bd26",
-  "/wish/wish.js?v=4.0.0-41bd26",
-  "/rules/rules.js?v=4.0.0-41bd26",
-  "/rules/engine.js?v=4.0.0-41bd26",
-  "/shared.js?v=4.0.0-41bd26",
-  "/style.css?v=4.0.0-41bd26",
-  "/favicon.svg?v=4.0.0-41bd26",
+  "/app.js?v=4.0.1-a54acb",
+  "/stats/stats.js?v=4.0.1-a54acb",
+  "/patterns/patterns.js?v=4.0.1-a54acb",
+  "/gen/gen.js?v=4.0.1-a54acb",
+  "/gen/clubs.js?v=4.0.1-a54acb",
+  "/gen/ours/ours.js?v=4.0.1-a54acb",
+  "/map/map.js?v=4.0.1-a54acb",
+  "/names/names.js?v=4.0.1-a54acb",
+  "/changes/changes.js?v=4.0.1-a54acb",
+  "/request/request.js?v=4.0.1-a54acb",
+  "/wish/wish.js?v=4.0.1-a54acb",
+  "/rules/rules.js?v=4.0.1-a54acb",
+  "/rules/engine.js?v=4.0.1-a54acb",
+  "/shared.js?v=4.0.1-a54acb",
+  "/style.css?v=4.0.1-a54acb",
+  "/favicon.svg?v=4.0.1-a54acb",
   "/manifest.webmanifest",
   "/changelog.json",
   "/icons/icon-192.png?v=2",

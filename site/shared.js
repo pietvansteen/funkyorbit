@@ -997,6 +997,12 @@
     document.addEventListener("keydown", (ev) => { if (ev.key === "Escape" && !sheet.hidden) { show(false); btn.focus(); } });
   })();
 
+  // The switch between the two generators remembers the last one we chose; /gen/ opens it the next time (see its <head>)
+  document.addEventListener("click", (ev) => {
+    const a = ev.target.closest("[data-gen]");
+    if (a) try { localStorage.setItem("fo_gen_choice", a.dataset.gen); } catch (e) {}
+  });
+
   // On our own (logged-in) devices only: a link to the feature requests in the footer, with the number of new ones if there are any
   (function adminCount() {
     const token = stored("fo_admin");
