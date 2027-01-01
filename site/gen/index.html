@@ -16,15 +16,15 @@
 try { if (localStorage.getItem("fo_admin") && localStorage.getItem("fo_gen_choice") === "ours") location.replace("/gen/ours/"); } catch (e) {}</script>
 <title>Generator · Project Funky Orbit</title>
 <meta name="description" content="Draws a club passing pattern that fits you: say how hard each throw is, and pick your difficulty.">
-<link rel="icon" href="/favicon.svg?v=4.1.0-8a2bbe" type="image/svg+xml">
+<link rel="icon" href="/favicon.svg?v=4.2.0-d5b53c" type="image/svg+xml">
 <link rel="preload" href="/fonts/figtree-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/unbounded-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/style.css?v=4.1.0-8a2bbe">
+<link rel="stylesheet" href="/style.css?v=4.2.0-d5b53c">
 </head>
 <body class="gen-page">
 <header class="wrap top">
   <a class="brand" href="/" aria-label="Funky Orbit, home">
-    <img src="/favicon.svg?v=4.1.0-8a2bbe" width="46" height="46" alt="">
+    <img src="/favicon.svg?v=4.2.0-d5b53c" width="46" height="46" alt="">
     <b>Funky Orbit</b>
   </a>
   <nav class="nav" aria-label="Pages">
@@ -39,7 +39,18 @@ try { if (localStorage.getItem("fo_admin") && localStorage.getItem("fo_gen_choic
 
 <main class="wrap">
   <section class="pick" aria-live="polite">
-    <div class="gen-top"><h1 class="label">Your next pattern</h1><a class="gen-switch" id="gen-switch" data-gen="ours" href="/gen/ours/" hidden>Our generator</a></div>
+    <div class="gen-top"><h1 class="label">Your next pattern</h1><a class="gen-switch" id="gen-switch" data-gen="ours" href="/gen/ours/" hidden>Our generator</a>
+      <button type="button" class="reveal-diff" id="pick-video" aria-label="Watch our video of this pattern" hidden><svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z" fill="currentColor"/></svg><span>Watch</span></button>
+      <div class="gen-help" id="gen-help">
+        <button type="button" class="reveal-diff" id="help-btn" aria-label="Help" aria-expanded="false" aria-controls="help-text">?</button>
+        <div class="help-text" id="help-text">
+          <p><b>Global</b> The throws of both jugglers in turn.</p>
+          <p><b>Local</b> Each juggler throws their own row, then again starting with the other hand.</p>
+          <p><b>Start</b> Juggler 1 always starts and throws the 7s straight; juggler 2 throws them crossing. With the 9s it is the other way round.</p>
+          <p><b>Words</b> double = double pass, trelf = triple self, triple = triple pass.</p>
+        </div>
+      </div>
+    </div>
     <div id="pick"><p class="muted">Loading the list…</p></div>
     <p class="pick-note" id="pick-note" hidden>This pattern no longer matches your options. Press <b>Draw again</b> for a new one.</p>
     <button type="button" class="draw" id="draw" disabled>
@@ -96,6 +107,10 @@ try { if (localStorage.getItem("fo_admin") && localStorage.getItem("fo_gen_choic
         <input type="checkbox" id="hidediff">
         <span><span class="opt-name">Hide difficulty</span><small>The stars of the drawn pattern stay hidden, so they don't influence you. Tap to see them.</small></span>
       </label>
+      <label class="opt check">
+        <input type="checkbox" id="video">
+        <span><span class="opt-name">Hide patterns without a video</span><small>Only draw patterns we have filmed, so you can watch every one.</small></span>
+      </label>
     </details>
 
     <details class="fold" id="fold-clubs">
@@ -107,10 +122,10 @@ try { if (localStorage.getItem("fo_admin") && localStorage.getItem("fo_gen_choic
   </section>
 </main>
 
-<footer class="wrap"><span>funkyorbit.nl · Find your next pattern to throw. <span id="updated"></span></span> <span class="foot-links"><a class="version" href="/changes/">v4.1.0 · What's new</a> · <a href="/rules/">How it works</a> · <a class="request-link" href="/request/">Request a feature</a></span></footer>
-<script src="/shared.js?v=4.1.0-8a2bbe"></script>
-<script src="/rules/engine.js?v=4.1.0-8a2bbe"></script>
-<script src="/gen/clubs.js?v=4.1.0-8a2bbe"></script>
-<script src="/gen/gen.js?v=4.1.0-8a2bbe"></script>
+<footer class="wrap"><span>funkyorbit.nl · Find your next pattern to throw. <span id="updated"></span></span> <span class="foot-links"><a class="version" href="/changes/">v4.2.0 · What's new</a> · <a href="/rules/">How it works</a> · <a class="request-link" href="/request/">Request a feature</a></span></footer>
+<script src="/shared.js?v=4.2.0-d5b53c"></script>
+<script src="/rules/engine.js?v=4.2.0-d5b53c"></script>
+<script src="/gen/clubs.js?v=4.2.0-d5b53c"></script>
+<script src="/gen/gen.js?v=4.2.0-d5b53c"></script>
 </body>
 </html>

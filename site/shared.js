@@ -252,18 +252,18 @@
   const half = (n) => (n % 1 ? `${Math.floor(n) || ""}½` : String(n));
 
   // `explain` false: just the stars and the score, without the explanation (e.g. in a small pop-up)
-  function difficulty(p, maxScore, explain = true) {
+  function difficulty(p, maxScore, explain = true, name = "") { // name: the word behind the score (public generator)
     const pct = Math.max(0, Math.min(100, (p.stars / 5) * 100));
     const starsHtml = `<span class="stars" style="--pct:${pct}%" role="img" aria-label="${p.stars} out of 5 stars"></span>`;
     if (!explain) return `${starsHtml} <span class="score">${half(p.stars)} ★ · ${p.score}</span>`;
     return `${starsHtml}
-      <span class="score tip" tabindex="0" aria-describedby="score-tip">${half(p.stars)} ★ · ${p.score}
+      ${name ? `<span class="score-name">` : ""}<span class="score tip" tabindex="0" aria-describedby="score-tip">${half(p.stars)} ★ · ${p.score}
       <span class="tip-text" id="score-tip" role="tooltip"><b>Difficulty score ${p.score}</b>
         It adds up how hard the throws are (more spins and more passes are harder; selfs and zips give a moment of rest)
         plus extra points for tricky combinations, such as a dragon (9_5), a 5 next to a triple, or two triples in a row.
         ${myLevel && !POP.ours ? "Your own levels count too: a throw that is harder for you than for us adds points, an easier one takes some off. " : ""}The patterns go from about ${myLevel && !POP.ours ? "0" : "1"} (easiest) to ${Math.ceil(maxScore)} (hardest).
         ½ ★ is a score below 4 and 5 ★ is 18.5 or more; in the middle the steps are smallest, so half a star there is 1 to 1.5 points.
-        <a class="tip-link" href="/rules/#difficulty">How the score works →</a></span></span>`;
+        <a class="tip-link" href="/rules/#difficulty">How the score works →</a></span></span>${name ? ` <span class="star-name">${name}</span></span>` : ""}`;
   }
 
   // ---------- personal difficulty (4.0.0): the visitor says how hard each throw is, and every star on the site follows ----------

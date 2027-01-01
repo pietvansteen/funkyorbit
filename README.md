@@ -83,7 +83,7 @@ Umami shows page views, visitors, bounce rate and visit duration per day, week o
 | `Sort patterns` | `sort` | the sort order is chosen (All patterns) |
 | `Date filter` | `range` | the date filter changes (home) |
 | `Open group` | `group` | a progress tile opens (home) |
-| `Draw pattern` | `period`, `stars`, `hide`, `found`, `own` | the generator draws a pattern (`own`: with the visitor's own difficulty) |
+| `Draw pattern` | `period`, `stars`, `hide`, `video`, `found`, `own` | the generator draws a pattern (`own`: with the visitor's own difficulty, `video`: patterns without a video hidden) |
 | `Show throws` | `view` (global or local), `as` (digits or words) | someone changes how the generator shows the pattern |
 | `Set difficulty` | the level per throw (0 easy, 1 comfortable, 2 learning) or `reset` | someone saves their own difficulty |
 | `Club colours` | `club`, `part`, `colour` | someone changes the club colours in the generator |
@@ -169,7 +169,7 @@ Everyone judges each pattern with a video once. A card always fits the screen an
 
 ## Two generators and the personal difficulty
 
-`/gen/` is for everyone: no sync patterns, *Juggler 1* and *Juggler 2* instead of our names, and club colours visitors can change (`site/gen/clubs.js`, saved on the device). Under the pattern you choose *Global* or *Local* (each juggler's own throws) and *Digits* or *Words* (zip, hold, zap, self, pass, heff, double, trelf, triple). `/gen/ours/` is our own, with all its options; it only opens on a device with the admin password, and the two link to each other there. The last one chosen opens the next time.
+`/gen/` is for everyone: no sync patterns, *Juggler 1* and *Juggler 2* instead of our names, and club colours visitors can change (`site/gen/clubs.js`, saved on the device). Under the pattern you choose *Global* or *Local* (each juggler's own throws) and *Digits* or *Words* (zip, hold, zap, self, pass, heff, double, trelf, triple). A drawn pattern with a video has a small *Watch* button at the top right that opens the usual pop-up, next to a *?* with the explanation, and *Hide patterns without a video* (under *Hide*) draws from just those. `/gen/ours/` is our own, with all its options; it only opens on a device with the admin password, and the two link to each other there. The last one chosen opens the next time.
 
 With **Set your difficulty** a visitor says for the 5, 7, 8, 9, a and b: Learning, Comfortable or Easy. From then on every page shows their stars instead of ours (saved on the device). Our score from the Sheet stays the base; per throw only the difference with our own levels counts (we: 5, 7, 8 and 9 easy, a and b comfortable). One step is 1 point, plus 0.4 for each next time the throw is in the pattern; a sync pattern is worked out per juggler and the harder side counts. The levels and points are at the top of the personal difficulty part of `site/shared.js` (`OUR_LEVELS`, `LEVEL_NEXT`). Our own generator, How it works, Catch or Drop, the Add page and the time estimate on Stats always use our rating.
 

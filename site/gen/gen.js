@@ -6,7 +6,7 @@
   const { esc, fmt, siteswap, throwWord, difficulty, startHtml, throwsOf, updated, track, level } = window.FO;
   const $ = (sel, el = document) => el.querySelector(sel);
 
-  const DEFAULTS = { period: "all", throwsIn: [], throwsOut: [], hide: false, hidehands: false, hidediff: false, lo: 0.5, hi: 5, view: "global", as: "digits" };
+  const DEFAULTS = { period: "all", throwsIn: [], throwsOut: [], video: false, hide: false, hidehands: false, hidediff: false, lo: 0.5, hi: 5, view: "global", as: "digits" };
   const LISTS = { throwsIn: "throwsOut", throwsOut: "throwsIn" };
   const fresh = () => ({ ...DEFAULTS, throwsIn: [], throwsOut: [] });
   let opts = fresh();
@@ -36,10 +36,13 @@
     PATTERNS = [...byKey.values()];
   }
 
+  const hasVideo = (p) => !!(FO.doneRow(p.key) || {}).youtubeId;
+
   function candidates() {
     const full = opts.lo <= 0.5 && opts.hi >= 5;
     return PATTERNS.filter((p) => {
       if (opts.period !== "all" && String(p.period) !== opts.period) return false;
+      if (opts.video && !hasVideo(p)) return false;
       const ts = throwsOf(p);
       if (opts.throwsIn.some((t) => !ts.has(t)) || opts.throwsOut.some((t) => ts.has(t))) return false;
       return full || (p.stars != null && p.stars >= opts.lo && p.stars <= opts.hi);
@@ -48,8 +51,6 @@
 
   // Global: the throws of both jugglers in turn. Local: what each juggler throws, which is every second throw;
   // juggler 2 comes in on the second one. `at` is the place of a throw in the global siteswap (all periods are odd).
-  const LOCAL_HELP = "Each juggler throws their own row, then again starting with the other hand.";
-  const WORD_HELP = { "9": "double = double pass", a: "trelf = triple self", b: "triple = triple pass" };
   function patternRows(p) {
     const n = p.ss.length;
     if (opts.view !== "local") return [{ at: [...p.ss].map((_, i) => i) }];
@@ -62,8 +63,9 @@
 
   function show(p) {
     const box = $("#pick");
+    $("#pick-video").hidden = !p || !hasVideo(p);
     if (!p) {
-      box.innerHTML = `<p class="empty">No pattern left with these options. Try another difficulty or period, or fewer throws.</p>`;
+      box.innerHTML = `<p class="empty">No pattern left with these options. Try another difficulty or period, or fewer throws${opts.video ? ", or also patterns without a video" : ""}.</p>`;
       return;
     }
     // with "Hide colours" the digits are grey until you tap them open one by one (to work out the orbits yourself)
@@ -71,20 +73,18 @@
     const shown = (i) => !hidden || revealed.has(i);
     const colors = hidden && p.colors ? [...p.colors].map((c, i) => (shown(i) ? c : " ")).join("") : p.colors;
     const rows = patternRows(p), words = opts.as === "words";
-    const help = [opts.view === "local" ? LOCAL_HELP : "", words ? Object.keys(WORD_HELP).filter((t) => p.ss.toLowerCase().includes(t)).map((t) => WORD_HELP[t]).join(", ") : ""].filter(Boolean);
     box.innerHTML = `
       <div class="pick-pat${hidden ? " hidden-colors" : ""}">${rows.map((r) =>
         `${r.name ? `<div class="pat-row"><span class="jn">${r.name}</span>` : ""}${siteswap(r.at.map((i) => p.ss[i]).join(""), "xl", colors && r.at.map((i) => colors[i]), words)}${r.name ? "</div>" : ""}`).join("")}</div>
       ${p.name ? `<p class="pick-name">${FO.nameLinks(p.name)}</p>` : ""}
       <div class="pat-view">${viewSwitch("view", "Whose throws", [["global", "Global"], ["local", "Local"]])}${viewSwitch("as", "Show the throws as", [["digits", "Digits"], ["words", "Words"]])}</div>
-      ${help.length ? `<p class="pat-help">${help.map((h) => `<span>${h}</span>`).join("")}</p>` : ""}
       ${opts.hidehands ? "" : startHtml(p, shown, true)}
-      <dl class="pick-meta">
+      <dl class="pick-meta named">
         <div><dt>Family</dt><dd>${p.families.map(esc).join("<br>")}</dd></div>
         <div><dt>Category</dt><dd>${esc(p.kind)} · period ${p.period}</dd></div>
         <div><dt>Difficulty</dt><dd>${p.stars == null ? "–"
           : opts.hidediff && !diffRevealed ? `<button type="button" class="reveal-diff" id="reveal-diff" aria-label="Show the difficulty"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg>Tap to show</button>`
-          : `${difficulty(p, Math.max(...PATTERNS.map((x) => x.score || 0)))}<span class="star-name">${level.starName(p.stars)}</span>`}</dd></div>
+          : difficulty(p, Math.max(...PATTERNS.map((x) => x.score || 0)), true, level.starName(p.stars))}</dd></div>
       </dl>`;
     if (hidden) {
       // every grey digit can be tapped (or chosen with the keyboard) to show its colour
@@ -133,6 +133,7 @@
         b.textContent = opts.as === "words" ? throwWord(b.dataset.v) : b.dataset.v;
       });
     });
+    $("#video").checked = opts.video;
     $("#hide").checked = opts.hide;
     $("#hidehands").checked = opts.hidehands;
     $("#hidediff").checked = opts.hidediff;
@@ -146,8 +147,8 @@
     $("#range-fill").style.left = pos(opts.lo) + "%";
     $("#range-fill").style.right = 100 - pos(opts.hi) + "%";
     const n = candidates().length;
-    $("#pool").textContent = !PATTERNS.length ? "" : n ? `${fmt.format(n)} pattern${n === 1 ? "" : "s"}` : "No patterns left: widen the difficulty, or change the period or the throws.";
-    const nThrows = opts.throwsIn.length + opts.throwsOut.length, nHide = opts.hide + opts.hidehands + opts.hidediff;
+    $("#pool").textContent = !PATTERNS.length ? "" : n ? `${fmt.format(n)} pattern${n === 1 ? "" : "s"}` : `No patterns left: widen the difficulty, or change the period or the throws${opts.video ? ", or turn off “Hide patterns without a video”" : ""}.`;
+    const nThrows = opts.throwsIn.length + opts.throwsOut.length, nHide = opts.hide + opts.hidehands + opts.hidediff + opts.video;
     $("#throws-n").textContent = nThrows ? `· ${nThrows}` : "";
     $("#hide-n").textContent = nHide ? `· ${nHide}` : "";
   }
@@ -169,7 +170,15 @@
     $("#pick-note").hidden = !off;
   }
 
+  // The explanation behind the "?": opens on hover (CSS) and with a click or tap, which keeps it open
+  function openHelp(on) {
+    $("#gen-help").classList.toggle("open", on);
+    $("#help-btn").setAttribute("aria-expanded", String(on));
+  }
+
   document.addEventListener("click", (ev) => {
+    if (ev.target.closest("#help-btn")) { openHelp(!$("#gen-help").classList.contains("open")); return; }
+    if (!ev.target.closest("#gen-help")) openHelp(false);
     const b = ev.target.closest(".seg[data-opt] button");
     if (b) {
       const opt = b.parentElement.dataset.opt, v = b.dataset.v;
@@ -194,19 +203,22 @@
     if (ev.target.closest("#reset-all")) { opts = { ...fresh(), view: opts.view, as: opts.as }; pickHidden = false; diffRevealed = false; changed(); show(current); return; }
     if (ev.target.closest("#draw")) {
       draw();
-      track("Draw pattern", { own: !!level.mine(), period: opts.period, stars: `${opts.lo}-${opts.hi}`, hide: opts.hide, found: !!current });
+      track("Draw pattern", { own: !!level.mine(), period: opts.period, stars: `${opts.lo}-${opts.hi}`, hide: opts.hide, video: opts.video, found: !!current });
       return;
     }
     const digit = ev.target.closest("[data-digit]");
     if (digit) { reveal(+digit.dataset.digit); return; }
     if (ev.target.closest("#reveal-diff")) { diffRevealed = true; show(current); return; }
+    if (ev.target.closest("#pick-video")) { FO.openPattern(current.key); return; }
     if (ev.target.closest("#stars-reset")) { opts.lo = 0.5; opts.hi = 5; changed(); }
   });
   document.addEventListener("keydown", (ev) => {
+    if (ev.key === "Escape") openHelp(false);
     if ((ev.key === "Enter" || ev.key === " ") && ev.target.closest && ev.target.closest("[data-digit]")) {
       ev.preventDefault(); reveal(+ev.target.closest("[data-digit]").dataset.digit, true);
     }
   });
+  $("#video").addEventListener("change", (ev) => { opts.video = ev.target.checked; changed(); });
   $("#hide").addEventListener("change", (ev) => {
     opts.hide = ev.target.checked; pickHidden = opts.hide; revealed = new Set(); changed(); show(current);
   });

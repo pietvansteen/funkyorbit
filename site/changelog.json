@@ -1,5 +1,15 @@
 [
   {
+    "version": "4.2.0",
+    "date": "2027-01-01",
+    "changes": [
+      "Generator: hide patterns without a video (under Hide), so you can watch every pattern you draw",
+      "Generator: a small Watch button when we have filmed the pattern",
+      "Generator: the name of the difficulty is now right behind the score, so the page is a little shorter",
+      "Generator: the explanation is now behind a ? at the top, and also says who starts and who throws the 7s straight or crossing"
+    ]
+  },
+  {
     "version": "4.1.0",
     "date": "2026-12-30",
     "changes": [
