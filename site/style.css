@@ -434,7 +434,7 @@ td .local-tag { margin-left: 8px; }
 /* ---------- public generator: your own difficulty and clubs ---------- */
 /* Watch and "?" stay on the line of the title and take no height of their own */
 .gen-top { position: relative; display: flex; align-items: center; gap: 8px; }
-.gen-top h1 { margin: 0 auto 0 0; }
+.gen-top > :first-child { margin: 0 auto 0 0; } /* the title; everything else goes to the right */
 .gen-top .reveal-diff { min-height: 32px; margin: -6px 0; padding: 4px 11px; font-size: 13px; }
 .gen-top .reveal-diff[hidden] { display: none; }
 .gen-top #help-btn { width: 32px; padding: 0; justify-content: center; color: var(--muted); }
@@ -452,7 +452,7 @@ td .local-tag { margin-left: 8px; }
 /* phones, one line always: the link to our own generator takes the place of the title; very small: only the play icon */
 @media (max-width: 480px) {
   .gen-top:has(.gen-switch:not([hidden])) h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .gen-switch { margin-right: auto; }
+  #gen-switch { margin-right: auto; }
 }
 @media (max-width: 350px) { #pick-video span { display: none; } }
 .gen-switch { font-size: 13px; color: var(--muted); text-underline-offset: 3px; }

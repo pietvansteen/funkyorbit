@@ -1,5 +1,12 @@
 [
   {
+    "version": "4.2.1",
+    "date": "2027-01-01",
+    "changes": [
+      "Our generator: the link to the public generator is on the right again"
+    ]
+  },
+  {
     "version": "4.2.0",
     "date": "2027-01-01",
     "changes": [
