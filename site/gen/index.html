@@ -16,15 +16,15 @@
 try { if (localStorage.getItem("fo_admin") && localStorage.getItem("fo_gen_choice") === "ours") location.replace("/gen/ours/"); } catch (e) {}</script>
 <title>Generator · Project Funky Orbit</title>
 <meta name="description" content="Draws a club passing pattern that fits you: say how well you do each throw, and pick your difficulty.">
-<link rel="icon" href="/favicon.svg?v=4.3.0-ee0505" type="image/svg+xml">
+<link rel="icon" href="/favicon.svg?v=4.3.1-26c568" type="image/svg+xml">
 <link rel="preload" href="/fonts/figtree-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/unbounded-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/style.css?v=4.3.0-ee0505">
+<link rel="stylesheet" href="/style.css?v=4.3.1-26c568">
 </head>
 <body class="gen-page">
 <header class="wrap top">
   <a class="brand" href="/" aria-label="Funky Orbit, home">
-    <img src="/favicon.svg?v=4.3.0-ee0505" width="46" height="46" alt="">
+    <img src="/favicon.svg?v=4.3.1-26c568" width="46" height="46" alt="">
     <b>Funky Orbit</b>
   </a>
   <nav class="nav" aria-label="Pages">
@@ -53,6 +53,7 @@ try { if (localStorage.getItem("fo_admin") && localStorage.getItem("fo_gen_choic
           <p><b>Local</b> Each juggler throws their own row, then again starting with the other hand.</p>
           <p><b>Start</b> Juggler 1 always starts.</p>
           <p><b>|| and X</b> Straight and cross. Juggler 1 throws the 7 and b straight and crosses the 5 and 9; juggler 2 does the opposite. You see the 7, or the lowest pass when there is no 7.</p>
+          <p><b>9_5</b> Under Throws: a 9 and then a 5 by the same juggler.</p>
           <p><b>Words</b> double = double pass, trelf = triple self, triple = triple pass.</p>
         </div>
       </div>
@@ -93,6 +94,7 @@ try { if (localStorage.getItem("fo_admin") && localStorage.getItem("fo_gen_choic
         <button type="button" data-v="3">3</button>
         <button type="button" data-v="5">5</button>
         <button type="button" data-v="7">7</button>
+        <button type="button" data-v="9">9</button>
       </div>
     </div>
 
@@ -149,10 +151,10 @@ try { if (localStorage.getItem("fo_admin") && localStorage.getItem("fo_gen_choic
   </section>
 </main>
 
-<footer class="wrap"><span>funkyorbit.nl · Find your next pattern to throw. <span id="updated"></span></span> <span class="foot-links"><a class="version" href="/changes/">v4.3.0 · What's new</a> · <a href="/rules/">How it works</a> · <a class="request-link" href="/request/">Request a feature</a></span></footer>
-<script src="/shared.js?v=4.3.0-ee0505"></script>
-<script src="/rules/engine.js?v=4.3.0-ee0505"></script>
-<script src="/gen/clubs.js?v=4.3.0-ee0505"></script>
-<script src="/gen/gen.js?v=4.3.0-ee0505"></script>
+<footer class="wrap"><span>funkyorbit.nl · Find your next pattern to throw. <span id="updated"></span></span> <span class="foot-links"><a class="version" href="/changes/">v4.3.1 · What's new</a> · <a href="/rules/">How it works</a> · <a class="request-link" href="/request/">Request a feature</a></span></footer>
+<script src="/shared.js?v=4.3.1-26c568"></script>
+<script src="/rules/engine.js?v=4.3.1-26c568"></script>
+<script src="/gen/clubs.js?v=4.3.1-26c568"></script>
+<script src="/gen/gen.js?v=4.3.1-26c568"></script>
 </body>
 </html>

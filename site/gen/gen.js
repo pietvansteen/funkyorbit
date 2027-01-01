@@ -3,7 +3,7 @@
 (function () {
   "use strict";
 
-  const { esc, fmt, siteswap, throwWord, difficulty, startHtml, throwsOf, clubsOf, day, updated, track, level } = window.FO;
+  const { esc, fmt, siteswap, throwWord, difficulty, startHtml, throwsOf, dragonsOf, clubsOf, day, updated, track, level } = window.FO;
   const $ = (sel, el = document) => el.querySelector(sel);
 
   const DEFAULTS = { video: false, noextra: false, hide: false, hidehands: false, hidediff: false, lo: 0.5, hi: 5, view: "global", as: "digits" };
@@ -42,6 +42,10 @@
   const colorCount = (p) => new Set(p.colors || "").size;
   const hasVideo = (p) => !!(FO.doneRow(p.key) || {}).youtubeId;
 
+  // Also a choice under Throws: a 9 and then a 5 by the same juggler (a dragon, as on All patterns)
+  const COMBO = "9_5";
+  const hasThrow = (p, t) => (t === COMBO ? dragonsOf(p) > 0 : throwsOf(p).has(t));
+
   function candidates() {
     const full = opts.lo <= 0.5 && opts.hi >= 5;
     return PATTERNS.filter((p) => {
@@ -50,8 +54,7 @@
       if (opts.colors.length && !opts.colors.includes(String(colorCount(p)))) return false;
       if (opts.video && !hasVideo(p)) return false;
       if (opts.noextra && p.extra) return false;
-      const ts = throwsOf(p);
-      if (opts.throwsIn.some((t) => !ts.has(t)) || opts.throwsOut.some((t) => ts.has(t))) return false;
+      if (opts.throwsIn.some((t) => !hasThrow(p, t)) || opts.throwsOut.some((t) => hasThrow(p, t))) return false;
       return full || (p.stars != null && p.stars >= opts.lo && p.stars <= opts.hi);
     });
   }
@@ -83,7 +86,7 @@
     paintSaved();
     if (p) $("#share-menu").innerHTML = APPS.map((a) => `<a href="${esc(a.url(p))}" target="_blank" rel="noopener" data-app="${a.id}">Open in ${a.name}</a>`).join("");
     if (!p) {
-      box.innerHTML = `<p class="empty">No pattern left with these options. Try another difficulty, period or number of clubs, or fewer throws${opts.video ? ", or also patterns without a video" : ""}.</p>`;
+      box.innerHTML = `<p class="empty">No pattern left with these options. Try another difficulty, period or number of clubs, or fewer throws${opts.video ? ", or also patterns without a video" : ""}${opts.noextra ? ", or also the extra patterns" : ""}.</p>`;
       return;
     }
     // with "Hide colours" the digits are grey until you tap them open one by one (to work out the orbits yourself)
@@ -189,7 +192,7 @@
       g.classList.toggle("words", opts.as === "words");
       g.querySelectorAll("button").forEach((b) => {
         b.setAttribute("aria-pressed", String(opts[g.dataset.list].includes(b.dataset.v)));
-        b.textContent = opts.as === "words" ? throwWord(b.dataset.v) : b.dataset.v;
+        b.textContent = opts.as === "words" && b.dataset.v !== COMBO ? throwWord(b.dataset.v) : b.dataset.v;
       });
     });
     $("#video").checked = opts.video;
@@ -356,7 +359,7 @@
     // phones: two rows, even throws (selfs, zip, hold) and odd throws (passes);
     // wide screens: one row from 2 to b (the rows dissolve and `order` sorts the buttons)
     const row = (odd) => `<div class="row">${order.filter((t) => parseInt(t, 36) % 2 === (odd ? 1 : 0))
-      .map((t) => `<button type="button" data-v="${esc(t)}" style="order:${parseInt(t, 36)}">${esc(t)}</button>`).join("")}</div>`;
+      .map((t) => `<button type="button" data-v="${esc(t)}" style="order:${parseInt(t, 36)}">${esc(t)}</button>`).join("")}${odd ? `<button type="button" data-v="${COMBO}" style="order:99" aria-label="9_5: a 9 and then a 5 by the same juggler">${COMBO}</button>` : ""}</div>`;
     document.querySelectorAll(".multi.throws").forEach((g) => { g.innerHTML = row(false) + row(true); });
     $("#updated").textContent = updated(data.updated);
     $("#draw").disabled = false;

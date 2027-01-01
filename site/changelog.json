@@ -1,5 +1,13 @@
 [
   {
+    "version": "4.3.1",
+    "date": "2027-01-01",
+    "changes": [
+      "Generator: under Throws you can now also choose or leave out 9_5, a 9 and then a 5 by the same juggler",
+      "Generator: you can now also choose period 9, for the three extra patterns that have it"
+    ]
+  },
+  {
     "version": "4.3.0",
     "date": "2027-01-01",
     "changes": [
