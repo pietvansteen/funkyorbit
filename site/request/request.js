@@ -8,15 +8,15 @@
 
   const say = (text) => { msg.textContent = text; msg.hidden = !text; };
 
-  const mees = $("#req-mees");
-  const showEmail = () => { $("#req-email").hidden = mees.checked; };
-  mees.addEventListener("change", showEmail);
+  const noEmail = $("#req-noemail");
+  const showEmail = () => { $("#req-email").hidden = noEmail.checked; };
+  noEmail.addEventListener("change", showEmail);
 
   form.addEventListener("submit", async (ev) => {
     ev.preventDefault();
     const f = Object.fromEntries(new FormData(form));
     if (!f.name.trim() || !f.request.trim()) return say("Please fill in your name and your request.");
-    if (mees.checked) { f.mees = true; f.email = ""; }
+    if (noEmail.checked) { f.mees = true; f.email = ""; } // the API still calls it "mees", who it was made for
     else if (!EMAIL_RE.test(f.email.trim())) return say("Please enter a valid email address.");
     say("");
     send.disabled = true;

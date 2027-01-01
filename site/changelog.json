@@ -1,5 +1,21 @@
 [
   {
+    "version": "4.3.0",
+    "date": "2027-01-01",
+    "changes": [
+      "Extra patterns: 35 well-known ones that are not on the list of 913. The Generator draws them too (or hide them under Hide), and they have their own block at the bottom of All patterns",
+      "Set your ability: the new name for Set your difficulty, because you say how well you do each throw",
+      "Set your ability: you can now also say how well you do the 4 (hold)",
+      "Three more patterns have their name: a77 Warmup Pattern, Das Schirche and Das Schöne",
+      "Request a feature: everyone can now be too lazy to fill in their email",
+      "Generator: choose more than one period, for example 3 and 5 but not 7",
+      "Generator: choose the number of clubs and the number of colours (under Clubs and colours)",
+      "Generator: Local shows who throws the 7 straight (||) and who crosses it (X), or the lowest pass when there is no 7",
+      "Generator: tap the star to save a pattern for now, with the time and who you threw it with. Only for this session, on your own device",
+      "Generator: open the pattern in Passist"
+    ]
+  },
+  {
     "version": "4.2.1",
     "date": "2027-01-01",
     "changes": [

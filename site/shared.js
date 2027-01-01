@@ -278,9 +278,9 @@
   ];
   const LEVEL_THROWS = [
     { title: "Passes", list: [["5", "zap"], ["7", "single pass"], ["9", "double pass"], ["b", "triple pass"]] },
-    { title: "Selfs", list: [["8", "heff, double self"], ["a", "triple self"]] },
+    { title: "Selfs", list: [["4", "hold"], ["8", "heff, double self"], ["a", "triple self"]] },
   ];
-  const OUR_LEVELS = { 5: 0, 7: 0, 8: 0, 9: 0, a: 1, b: 1 };
+  const OUR_LEVELS = { 4: 0, 5: 0, 7: 0, 8: 0, 9: 0, a: 1, b: 1 };
   const LEVEL_NEXT = 0.4;
   const STAR_NAMES = [[5, "Extreme"], [4.5, "Very hard"], [3.5, "Hard"], [2.5, "Challenging"], [1.5, "Moderate"], [0, "Relaxed"]];
   const starName = (n) => STAR_NAMES.find(([from]) => n >= from)[1];
@@ -289,6 +289,7 @@
   function readLevel() {
     try {
       const l = JSON.parse(localStorage.getItem(LEVEL_KEY) || "null");
+      if (l && l[4] === undefined) l[4] = OUR_LEVELS[4]; // saved before 4.3.0, which added the 4: the stars stay as they were
       return l && Object.keys(OUR_LEVELS).every((t) => [0, 1, 2].includes(l[t])) ? l : null;
     } catch (e) { return null; }
   }
@@ -358,12 +359,12 @@
         dlg.close();
       });
     }
-    const now = myLevel || { 5: 1, 7: 1, 8: 1, 9: 1, a: 1, b: 1 };
+    const now = myLevel || { 4: 1, 5: 1, 7: 1, 8: 1, 9: 1, a: 1, b: 1 };
     const row = ([t, name]) => `<fieldset class="level-row"><legend><b class="mono">${t}</b> ${name}</legend><div class="level-choice">${LEVELS.map((l) =>
       `<label><input type="radio" name="lv-${t}" value="${l.id}"${now[t] === l.id ? " checked" : ""}><span>${l.name}</span></label>`).join("")}</div></fieldset>`;
     dlg.innerHTML = `<form class="wish-form">
       <button type="button" class="modal-close" data-level-close aria-label="Close"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
-      <h2 id="level-title">Set your difficulty</h2>
+      <h2 id="level-title">Set your ability</h2>
       <p>How well do you do each throw? The stars on the whole site then fit you.</p>
       <ul class="level-help">${LEVELS.map((l) => `<li><b>${l.name}</b>: ${l.hint}</li>`).join("")}</ul>
       ${LEVEL_THROWS.map((g) => `<h3 class="label">${g.title}</h3>${g.list.map(row).join("")}`).join("")}
@@ -491,14 +492,16 @@
 
   // saveable: the pop-up has the "Save this pattern" button on logged-in devices (All patterns #69, Generator, Requests & lists)
   // ours: this page always shows our own difficulty, also when the visitor set their own (FO.level)
-  function initPopup(data, { saveable = false, ours = false } = {}) {
+  // extra: also the patterns that are not on the list (data.extra), only for the public generator and All patterns
+  function initPopup(data, { saveable = false, ours = false, extra = false } = {}) {
     POP.saveable = saveable;
     POP.ours = ours;
-    POP.all = data.all || [];
+    data.extra = extra ? extraPatterns(data.extra) : [];
+    POP.all = [...(data.all || []), ...data.extra];
     if (!ours) applyLevel(POP.all);
     if (saveable) loadSaved();
     setStories(data);
-    for (const p of data.all || []) {
+    for (const p of POP.all) {
       if (!POP.items.has(p.key)) POP.items.set(p.key, []);
       POP.items.get(p.key).push(p);
       POP.maxScore = Math.max(POP.maxScore, p.score || 0);
@@ -554,6 +557,16 @@
       const card = ev.target.closest(".modal-card");
       if (!card || card.scrollHeight <= card.clientHeight) ev.preventDefault();
     }, { passive: false });
+  }
+
+  // The Sheet has only the siteswap and the name of an extra pattern: the rules give it its colours and stars.
+  function extraPatterns(list) {
+    const R = window.FORules;
+    if (!R) return [];
+    return (list || []).map((x) => {
+      const p = { ss: x.ss }, r = R.score(p);
+      return { ...x, extra: true, kind: "Extra", family: "Extra pattern", done: false, colors: R.colours(p).code, score: r.score ?? null, stars: r.stars ?? null };
+    });
   }
 
   // options: `row` (the Done row to show, when not the usual one), or `list` + `index` (a list of Done rows with
@@ -642,13 +655,13 @@
             <div class="title" id="modal-title"><div class="title-row">${pat}${POP.firstTry.has(key) ? `<span class="first-try">First try!</span>` : ""}</div>${name ? `<span class="pname">${nameLinks(name)}</span>` : ""}</div>
             ${p && p.youtubeId ? likes.button(p.youtubeId) : ""}
           </div>
-          ${p ? "" : `<span class="not-yet">Not thrown yet</span>`}
-          <span class="fam">${families.map(esc).join("<br>")}</span>
+          ${p || item.extra ? "" : `<span class="not-yet">Not thrown yet</span>`}
+          <span class="fam">${families.map(esc).join("<br>")}${item.extra ? " · not on our list" : ""}</span>
           ${items.length ? startHtml(item) : ""}
           ${p ? `<div class="pop-row"><span class="pop-label">Rating</span> ${stars(p.rating)}</div>` : ""}
           ${diff}
-          ${POP.saveable ? saveButton(key) : ""}
-          ${items.length && !p ? wishButton(key) : ""}
+          ${POP.saveable && !item.extra ? saveButton(key) : ""}
+          ${items.length && !p && !item.extra ? wishButton(key) : ""}
           ${p ? `<span class="when">${esc(when(p))}${p.location ? ` · ${esc(p.location)}` : ""}</span>` : ""}
         </div>
       </article>`;

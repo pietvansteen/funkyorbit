@@ -24,6 +24,7 @@ services:
       SYNC_COLORS_GID: "7703"
       DIFFICULTY_GID: "7710"
       NAMES_GID: "7720"
+      EXTRA_GID: "7730"
       INTERVAL: "86400"      # once a day; at once after logging a pattern on the Add page
       OUT_FILE: /data/data.json
       TZ: Europe/Amsterdam

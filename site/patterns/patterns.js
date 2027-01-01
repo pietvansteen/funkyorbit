@@ -57,6 +57,7 @@
   function renderSorted() {
     const once = new Map();
     ITEMS.forEach((p, i) => {
+      if (p.extra) return;
       if (!once.has(p.key)) once.set(p.key, { i, families: [] });
       once.get(p.key).families.push(p.family);
     });
@@ -71,7 +72,17 @@
     const meta = (p, fams) => [value(p), ...fams].filter(Boolean).map(esc).join(" · ");
     $("#list").innerHTML = `<section class="kind"><div class="section-head"><h2>${sort.title}</h2>
       <span class="label" data-count data-total="${rows.length}" data-base="${rows.length} patterns"></span></div>
-      <ul class="pats flat">${rows.map((r) => chip(ITEMS[r.i], r.i, "", `<small class="pat-meta">${meta(ITEMS[r.i], r.families)}</small>`)).join("")}</ul></section>`;
+      <ul class="pats flat">${rows.map((r) => chip(ITEMS[r.i], r.i, "", `<small class="pat-meta">${meta(ITEMS[r.i], r.families)}</small>`)).join("")}</ul></section>${extraHtml()}`;
+  }
+
+  // The patterns that are not on the list: a block of their own at the bottom, without progress. Nothing counts them.
+  function extraHtml() {
+    const idx = ITEMS.map((p, i) => i).filter((i) => ITEMS[i].extra);
+    if (!idx.length) return "";
+    return `<section class="kind" data-kind="Extra"><div class="section-head"><h2>Extra patterns</h2>
+      <span class="label" data-count data-total="${idx.length}" data-base="${idx.length} pattern${idx.length === 1 ? "" : "s"}"></span></div>
+      <p class="muted extra-note">Not on the list of 913, but fun to throw. The Generator draws them too.</p>
+      <ul class="pats" style="--w:${Math.max(...idx.map((i) => throwWidth(ITEMS[i])))}">${idx.map((i) => chip(ITEMS[i], i)).join("")}</ul></section>`;
   }
 
   // Sheet order: kinds (Standard, Zaps, Sync) and families in the order they first appear.
@@ -79,6 +90,7 @@
     if (filters.sort !== "family") return renderSorted();
     const kinds = new Map();
     ITEMS.forEach((p, i) => {
+      if (p.extra) return;
       if (!kinds.has(p.kind)) kinds.set(p.kind, new Map());
       const fams = kinds.get(p.kind);
       if (!fams.has(p.family)) fams.set(p.family, []);
@@ -107,10 +119,11 @@
       }
       html += `</section>`;
     }
-    $("#list").innerHTML = html;
+    $("#list").innerHTML = html + extraHtml();
   }
 
   function passesFilters(p) {
+    if (p.extra && (filters.thrown !== "all" || filters.film)) return false; // we don't throw or film these
     if (filters.clubs.size && !filters.clubs.has(clubsOf(p))) return false;
     if (filters.period === "sync" ? p.kind !== "Sync" : filters.period === "async" ? p.kind === "Sync"
       : filters.period !== "all" && (p.kind === "Sync" || String(p.period) !== filters.period)) return false;
@@ -149,7 +162,7 @@
 
   function applyFilter() {
     const active = filtering();
-    const shownKeys = new Set();
+    const shownKeys = new Set(), shownExtra = new Set();
     const matched = new Map(); // family or kind -> the keys that match, for its count
     groupClosed.clear();
     document.querySelectorAll(".pat").forEach((el) => {
@@ -157,7 +170,7 @@
       const ok = matches(p);
       el.hidden = !ok;
       if (ok) {
-        shownKeys.add(p.key);
+        (p.extra ? shownExtra : shownKeys).add(p.key);
         for (const block of [el.closest(".fam-block"), el.closest(".kind")]) {
           if (block) (matched.get(block) || matched.set(block, new Set()).get(block)).add(p.key);
         }
@@ -182,13 +195,13 @@
       el.open = active ? !el.hidden : userOpen.has(+el.dataset.fam);
     });
     updateToggleAll();
-    const total = new Set(ITEMS.map((p) => p.key)).size;
-    $("#count").textContent = active ? `${fmt.format(shownKeys.size)} of ${fmt.format(total)} patterns` : `${fmt.format(total)} patterns`;
+    const total = new Set(ITEMS.filter((p) => !p.extra).map((p) => p.key)).size;
+    $("#count").textContent = active ? `${fmt.format(shownKeys.size)} of ${fmt.format(total)} patterns${shownExtra.size ? ` + ${shownExtra.size} extra` : ""}` : `${fmt.format(total)} patterns`;
     $("#reset").hidden = !active && filters.sort === "family" && filters.mode === "global";
     syncFilterUi();
     const none = $("#none");
-    none.hidden = shownKeys.size > 0;
-    if (!shownKeys.size) {
+    none.hidden = shownKeys.size + shownExtra.size > 0;
+    if (!none.hidden) {
       const what = [query.trim() && `“${esc(query.trim())}”`, extraFilters() && "these filters"].filter(Boolean).join(" with ");
       none.innerHTML = `No pattern matches ${what}. <button type="button" class="reset" data-reset>Reset filters</button>`;
     }
@@ -339,8 +352,8 @@
     // half typed (96 of 966) is not valid either, but then the matches say enough
     if (!p) { box.textContent = "Not a valid siteswap."; box.classList.add("bad"); box.hidden = ITEMS.some(matches); return; }
     const key = p.popcorn ? R.syncCanon(p.a, p.b) : R.keyOf(p);
-    const listed = ITEMS.some((x) => x.key === key || (x.a && R.syncCanon(x.a, x.b) === key));
-    box.innerHTML = listed ? "Valid siteswap, on our list." : `Valid siteswap, but not on our list. <a href="/rules/?try=${encodeURIComponent(q)}">How would it score?</a>`;
+    const listed = ITEMS.find((x) => x.key === key || (x.a && R.syncCanon(x.a, x.b) === key));
+    box.innerHTML = listed ? (listed.extra ? "Valid siteswap, one of our extra patterns." : "Valid siteswap, on our list.") : `Valid siteswap, but not on our list. <a href="/rules/?try=${encodeURIComponent(q)}">How would it score?</a>`;
     box.hidden = false;
   }
 
@@ -429,11 +442,11 @@
       $("#intro").textContent = "The list could not be loaded. Please try again in a few minutes.";
       return;
     }
-    ITEMS = data.all || [];
-    initPopup(data, { saveable: true });
+    initPopup(data, { saveable: true, extra: true });
+    ITEMS = [...(data.all || []), ...data.extra];
     for (const p of data.patterns || []) if (p.rating != null && !(BEST_RATING.get(p.key) >= p.rating)) BEST_RATING.set(p.key, p.rating);
     likes.load();
-    const keys = new Map(ITEMS.map((p) => [p.key, p.done]));
+    const keys = new Map((data.all || []).map((p) => [p.key, p.done]));
     const done = [...keys.values()].filter(Boolean).length;
     $("#title").innerHTML = `${fmt.format(keys.size)}<span class="of">patterns · ${fmt.format(done)} done</span>`;
     $("#intro").textContent = "Every pattern on the list, in the order of our spreadsheet. Each digit has the colour of the club it throws. Patterns we have already thrown are marked green: click one to watch its video, or any other pattern for its details. Variations (the same throws in another order) are folded under the first pattern of their group: tap +3 to show them. A few patterns fit two families, so they appear twice.";

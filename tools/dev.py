@@ -98,7 +98,7 @@ def main():
                SHEET_WRITE_URL=conf.get("SHEET_WRITE_URL", ""), SHEET_WRITE_SECRET=conf.get("SHEET_WRITE_SECRET", ""),
                VAPID_PRIVATE_KEY=conf.get("VAPID_PRIVATE_KEY", ""), RESEND_API_KEY=conf.get("RESEND_API_KEY", ""), SITE_URL=f"http://localhost:{PORT}")
     if os.environ.get("CSV"):
-        for name in ("DONE", "PROGRESS", "COLORS", "FAMILIES", "SYNC_COLORS", "DIFFICULTY", "NAMES"):
+        for name in ("DONE", "PROGRESS", "COLORS", "FAMILIES", "SYNC_COLORS", "DIFFICULTY", "NAMES", "EXTRA"):
             env[f"{name}_CSV"] = os.path.join(ROOT, "testdata", f"{name.lower()}.csv")
     print(f"admin password: {'from .env' if conf.get('ADMIN_TOKEN') else 'test'}; "
           f"saving to the Sheet: {'on' if env['SHEET_WRITE_URL'] and env['SHEET_WRITE_SECRET'] else 'off (no SHEET_WRITE_URL/SECRET in .env)'}")

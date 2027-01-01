@@ -16,9 +16,10 @@ Settings via environment variables (see docker-compose.yml):
   SYNC_COLORS_GID gid of the "Kleuren sync" tab (colour code per sync pattern)
   DIFFICULTY_GID  gid of the "Moeilijkheid" tab (difficulty score and stars per pattern)
   NAMES_GID       gid of the "Namen" tab (the stories behind pattern names)
+  EXTRA_GID       gid of the "Extra patterns" tab (patterns that are not on the list)
   OUT_FILE        output path (default /data/data.json)
   INTERVAL        seconds between two syncs (default 86400); 0 = run once
-  DONE_CSV / PROGRESS_CSV / COLORS_CSV / FAMILIES_CSV / SYNC_COLORS_CSV / DIFFICULTY_CSV / NAMES_CSV   optional: local CSV files instead of Google (for testing)
+  DONE_CSV / PROGRESS_CSV / COLORS_CSV / FAMILIES_CSV / SYNC_COLORS_CSV / DIFFICULTY_CSV / NAMES_CSV / EXTRA_CSV   optional: local CSV files instead of Google (for testing)
 """
 
 import csv
@@ -41,6 +42,7 @@ FAMILIES_GID = os.environ.get("FAMILIES_GID", "777000111")
 SYNC_COLORS_GID = os.environ.get("SYNC_COLORS_GID", "7703")
 DIFFICULTY_GID = os.environ.get("DIFFICULTY_GID", "7710")
 NAMES_GID = os.environ.get("NAMES_GID", "7720")
+EXTRA_GID = os.environ.get("EXTRA_GID", "7730")
 OUT_FILE = os.environ.get("OUT_FILE", "/data/data.json")
 INTERVAL = int(os.environ.get("INTERVAL", "86400"))
 SYNC_FLAG = os.path.join(os.path.dirname(os.path.abspath(OUT_FILE)), "sync-now")
@@ -433,6 +435,33 @@ def parse_sync_colors(rows):
     return out
 
 
+def parse_extra(rows, listed):
+    """Patterns that are not on the list of 913, from the "Extra patterns" tab: only the public generator and a block
+    on All patterns show them, and nothing counts them. The site works out their colours and stars (rules/engine.js).
+    Only non-sync siteswaps with period 3, 5, 7 or 9, as in the generator; `listed` are the keys of the patterns on the list."""
+    if not rows:
+        return []
+    c_ss, c_name = header_index(rows[0], "siteswap"), header_index(rows[0], "name")
+    if c_ss is None:
+        return []
+    out, seen = [], set()
+    for row in rows[1:]:
+        ss = cell(row, c_ss).lower()
+        if not ss:
+            continue
+        n = len(ss)
+        valid = re.fullmatch(r"[2-9ab]+", ss) and n in (3, 5, 7, 9) and len({(i + int(c, 36)) % n for i, c in enumerate(ss)}) == n
+        key = min_rotation(ss)
+        why = ("is not a valid siteswap with period 3, 5, 7 or 9 and throws 2 to b" if not valid else
+               "is already on the list" if key in listed else "is there twice" if key in seen else "")
+        if why:
+            log(f"WARNING: extra pattern skipped, {ss} {why}")
+            continue
+        seen.add(key)
+        out.append({"ss": ss, "key": key, "period": n, "name": (cell(row, c_name) if c_name is not None else "") or None})
+    return out
+
+
 def parse_difficulty(rows):
     """'Moeilijkheid': score and stars, keyed by min rotation (siteswaps) or 'a b' (sync)."""
     out = {}
@@ -592,7 +621,7 @@ def parse_sheet_stats(rows):
     return stats
 
 
-def build(done_rows, progress_rows, color_rows=None, fam_rows=None, sync_color_rows=None, difficulty_rows=None, name_rows=None):
+def build(done_rows, progress_rows, color_rows=None, fam_rows=None, sync_color_rows=None, difficulty_rows=None, name_rows=None, extra_rows=None):
     patterns = parse_done(done_rows)
     hide_unavailable_videos(patterns)
     colors = parse_colors(color_rows)
@@ -614,6 +643,7 @@ def build(done_rows, progress_rows, color_rows=None, fam_rows=None, sync_color_r
         "summary": parse_summary(progress_rows),
         "statBlocks": parse_stat_blocks(progress_rows),
         "all": overview,
+        "extra": parse_extra(extra_rows, {p["key"] for p in overview}),
         "groups": groups,
         "patterns": patterns,
         "locations": parse_locations(done_rows),
@@ -644,14 +674,14 @@ def sync_once():
     optional = {}
     # the other tabs are optional: without them the site falls back to plain boxes / no overview
     for name, gid in (("COLORS", COLORS_GID), ("FAMILIES", FAMILIES_GID),
-                      ("SYNC_COLORS", SYNC_COLORS_GID), ("DIFFICULTY", DIFFICULTY_GID), ("NAMES", NAMES_GID)):
+                      ("SYNC_COLORS", SYNC_COLORS_GID), ("DIFFICULTY", DIFFICULTY_GID), ("NAMES", NAMES_GID), ("EXTRA", EXTRA_GID)):
         try:
             optional[name] = fetch_csv(gid, os.environ.get(f"{name}_CSV"))
         except Exception as e:
             log(f"WARNING: could not read {name.lower()} tab: {e}")
             optional[name] = None
     data = build(done_rows, progress_rows, optional["COLORS"], optional["FAMILIES"],
-                 optional["SYNC_COLORS"], optional["DIFFICULTY"], optional["NAMES"])
+                 optional["SYNC_COLORS"], optional["DIFFICULTY"], optional["NAMES"], optional["EXTRA"])
     if not data["groups"]:
         raise RuntimeError("No categories found in the Progress tab; keeping the old data.")
     write_atomic(data, OUT_FILE)

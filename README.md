@@ -34,6 +34,7 @@ No pip packages needed: everything runs on standard Python.
 - **Moeilijkheid**: difficulty score and stars per pattern, used by the generator's difficulty filter and the pattern pop-up.
 
 - **Namen** (optional): the stories on *Behind the Name*. Columns `Name`, `Siteswap(s)` (separated by `;`, `,` or a new line), `Story`, `Told by`, `Photo` (a direct `https://` image link, or a file name in `site/names/photos/`), `Source` and `Date added` (dd/mm/yyyy). Rows without a story are ignored. A name elsewhere on the site links to its story when `Name` matches it exactly (upper or lower case does not matter). Write people as name + city ("Uwe from Oldenburg") or first name + last initial ("Uwe S."), and ask permission before publishing someone's story or photo.
+- **Extra patterns** (optional): patterns that are not on the list of 913. Columns `Siteswap` and `Name` (may be empty). Only the public generator and a block at the bottom of *All patterns* show them; they count nowhere and cannot be wished for. The site works out their colours and stars. Only non-sync siteswaps with period 3, 5, 7 or 9; one that is invalid or already on the list is skipped with a WARNING in the log.
 
 The Sheet must be shared as *Anyone with the link can view*.
 
@@ -83,9 +84,11 @@ Umami shows page views, visitors, bounce rate and visit duration per day, week o
 | `Sort patterns` | `sort` | the sort order is chosen (All patterns) |
 | `Date filter` | `range` | the date filter changes (home) |
 | `Open group` | `group` | a progress tile opens (home) |
-| `Draw pattern` | `period`, `stars`, `hide`, `video`, `found`, `own` | the generator draws a pattern (`own`: with the visitor's own difficulty, `video`: patterns without a video hidden) |
+| `Draw pattern` | `period`, `clubs`, `colours`, `stars`, `hide`, `video`, `found`, `own` | the generator draws a pattern (`own`: with the visitor's own difficulty, `video`: patterns without a video hidden) |
+| `Open in app` | `app`, `siteswap` | the generator opens the pattern in another app |
+| `Save for now` | `siteswap` | a pattern is saved for this session in the generator |
 | `Show throws` | `view` (global or local), `as` (digits or words) | someone changes how the generator shows the pattern |
-| `Set difficulty` | the level per throw (0 easy, 1 comfortable, 2 learning) or `reset` | someone saves their own difficulty |
+| `Set difficulty` | the level per throw (0 easy, 1 comfortable, 2 learning) or `reset` | someone saves their ability |
 | `Club colours` | `club`, `part`, `colour` | someone changes the club colours in the generator |
 | `Send request` | | a feature request is sent |
 | `Wish` | `key`, `push`, `email` | someone wishes for a pattern |
@@ -100,7 +103,7 @@ To see visitors from Instagram even when the app hides the referrer, link to `ht
 
 ## Feature requests
 
-Visitors send ideas via **Request a feature** in the footer (`/request/`): name, email and request (a checkbox for Mees replaces the email). They are stored on the server in `data/requests.db`, never on the public site. Spam is kept out with a hidden honeypot field, a limit of 3 requests per visitor per hour and maximum field lengths.
+Visitors send ideas via **Request a feature** in the footer (`/request/`): name, email and request (the checkbox "I'm too lazy to fill in my email" replaces the email). They are stored on the server in `data/requests.db`, never on the public site. Spam is kept out with a hidden honeypot field, a limit of 3 requests per visitor per hour and maximum field lengths.
 
 Reading them: the hidden page `/requests/` (not in the menu, `noindex`, disallowed in `robots.txt`) asks for the password set as `ADMIN_TOKEN` in `.env`. There you can give each request a status (new, planned, done, no) and download all of them as CSV. A device that is logged in also shows the number of new requests in the footer.
 
@@ -169,9 +172,9 @@ Everyone judges each pattern with a video once. A card always fits the screen an
 
 ## Two generators and the personal difficulty
 
-`/gen/` is for everyone: no sync patterns, *Juggler 1* and *Juggler 2* instead of our names, and club colours visitors can change (`site/gen/clubs.js`, saved on the device). Under the pattern you choose *Global* or *Local* (each juggler's own throws) and *Digits* or *Words* (zip, hold, zap, self, pass, heff, double, trelf, triple). A drawn pattern with a video has a small *Watch* button at the top right that opens the usual pop-up, next to a *?* with the explanation, and *Hide patterns without a video* (under *Hide*) draws from just those. `/gen/ours/` is our own, with all its options; it only opens on a device with the admin password, and the two link to each other there. The last one chosen opens the next time.
+`/gen/` is for everyone: no sync patterns, *Juggler 1* and *Juggler 2* instead of our names, and club colours visitors can change (`site/gen/clubs.js`, saved on the device). Under the pattern you choose *Global* or *Local* (each juggler's own throws) and *Digits* or *Words* (zip, hold, zap, self, pass, heff, double, trelf, triple). A drawn pattern with a video has a small *Watch* button at the top right that opens the usual pop-up, next to a *?* with the explanation, and *Hide patterns without a video* (under *Hide*) draws from just those. Periods, numbers of clubs and numbers of colours can be combined. The star saves a pattern for now (at most 20, in `localStorage fo_gen_saved`, with the time and who it was thrown with), and the icon next to it opens the siteswap in another app: the list is `APPS` in `site/gen/gen.js`, now only Passist. `/gen/ours/` is our own, with all its options; it only opens on a device with the admin password, and the two link to each other there. The last one chosen opens the next time.
 
-With **Set your difficulty** a visitor says for the 5, 7, 8, 9, a and b: Learning, Comfortable or Easy. From then on every page shows their stars instead of ours (saved on the device). Our score from the Sheet stays the base; per throw only the difference with our own levels counts (we: 5, 7, 8 and 9 easy, a and b comfortable). One step is 1 point, plus 0.4 for each next time the throw is in the pattern; a sync pattern is worked out per juggler and the harder side counts. The levels and points are at the top of the personal difficulty part of `site/shared.js` (`OUR_LEVELS`, `LEVEL_NEXT`). Our own generator, How it works, Catch or Drop, the Add page and the time estimate on Stats always use our rating.
+With **Set your ability** a visitor says for the 4, 5, 7, 8, 9, a and b: Learning, Comfortable or Easy. From then on every page shows their stars instead of ours (saved on the device). Our score from the Sheet stays the base; per throw only the difference with our own levels counts (we: 4, 5, 7, 8 and 9 easy, a and b comfortable). One step is 1 point, plus 0.4 for each next time the throw is in the pattern; a sync pattern is worked out per juggler and the harder side counts. The levels and points are at the top of the personal difficulty part of `site/shared.js` (`OUR_LEVELS`, `LEVEL_NEXT`). Our own generator, How it works, Catch or Drop, the Add page and the time estimate on Stats always use our rating.
 
 ## Versions and release notes
 
@@ -196,7 +199,7 @@ For every change to the site:
 
 ```sh
 DONE_CSV=testdata/done.csv PROGRESS_CSV=testdata/progress.csv COLORS_CSV=testdata/colors.csv \
-  FAMILIES_CSV=testdata/families.csv SYNC_COLORS_CSV=testdata/sync_colors.csv DIFFICULTY_CSV=testdata/difficulty.csv NAMES_CSV=testdata/names.csv \
+  FAMILIES_CSV=testdata/families.csv SYNC_COLORS_CSV=testdata/sync_colors.csv DIFFICULTY_CSV=testdata/difficulty.csv NAMES_CSV=testdata/names.csv EXTRA_CSV=testdata/extra.csv \
   OUT_FILE=data/data.json INTERVAL=0 python3 sync/sync.py
 DB_FILE=data/likes.db DATA_FILE=data/data.json PORT=8000 python3 likes/likes.py
 ```
