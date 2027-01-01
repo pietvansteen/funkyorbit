@@ -80,6 +80,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse, parse_qs
 
@@ -130,6 +131,9 @@ EMAIL_RE = re.compile(r"^[^@\s]{1,64}@[^@\s]+\.[^@\s]{2,}$")
 STATUSES = ("new", "planned", "done", "no")
 LIMITS = {"name": 80, "email": 120, "request": 2000}
 PER_HOUR = 3  # requests per visitor per hour
+# After a workshop many people send requests from one network (one address): a higher limit until this moment.
+BUSY_PER_HOUR = 200
+BUSY_UNTIL = datetime.fromisoformat("2027-01-02T00:00:00+01:00").timestamp()
 _recent = {}  # visitor -> timestamps of their last requests (in memory only)
 WISHES_PER_HOUR = 20  # wishes per visitor per hour: choosing several patterns is normal
 MAILS_PER_DAY = 3  # confirmation mails per address per day, so we can't be used to bother someone
@@ -744,7 +748,7 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(400, {"error": "Please enter a valid email address."})
         if any(len(fields[k]) > n for k, n in LIMITS.items()):
             return self._send(400, {"error": "Your request is too long."})
-        if too_many(self._visitor()):
+        if too_many(self._visitor(), limit=BUSY_PER_HOUR if time.time() < BUSY_UNTIL else PER_HOUR):
             return self._send(429, {"error": "Thanks! You have sent a few requests already. Please try again later."})
         with lock, requests_db() as con:
             con.execute("INSERT INTO requests (created, name, email, request) VALUES (?, ?, ?, ?)",
